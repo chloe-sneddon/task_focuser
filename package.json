@@ -1,0 +1,21 @@
+{
+  "name": "task-focuser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Conditional task reminders: notify only if a task wasn't completed (via NFC scan) by its reminder time.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "check-reminders": "node --env-file=.env src/runReminders.js",
+    "migrate": "node --env-file=.env src/migrate.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "serverless-http": "^4.0.0"
+  }
+}
