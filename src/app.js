@@ -1,117 +1,163 @@
 import express from 'express';
 import { query } from './db.js';
+import { requireToken, requireUser } from './auth.js';
+import { hashScanKey, looksLikeScanKey, newScanKey } from './scanKeys.js';
 
 export const app = express();
 app.use(express.json());
 
-const TASK_FIELDS = ['name', 'nfc_tag_id', 'next_reminder_at', 'reminder_interval', 'message', 'active', 'skip'];
+const TASK_FIELDS = ['name', 'next_reminder_at', 'reminder_interval', 'message', 'active', 'skip'];
+
+// Task rows as sent to the client: never include the scan key hash.
+const publicTask = ({ scan_key_hash, ...task }) => ({ ...task, has_scan_key: Boolean(scan_key_hash) });
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 
-// ---- Users (minimal; no auth yet) ----
+// ---- NFC scan: called by the Apple Shortcut on the user's phone ----
+// Not behind login (Shortcuts can't use the web app's session). The task's own
+// scan key, sent as `Authorization: Bearer <key>`, identifies and authorizes it.
+// Never log the Authorization header.
 
-app.post('/users', async (req, res) => {
+app.post('/scan', async (req, res) => {
+  const key = req.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+  if (!looksLikeScanKey(key)) return res.status(401).json({ error: 'missing or invalid scan key' });
+  const { rows } = await query(
+    `with t as (
+       update tasks set scan_key_last_used_at = now()
+       where scan_key_hash = $1
+       returning id
+     )
+     insert into completion_events (task_id, source)
+     select id, 'nfc' from t
+     returning id, task_id, completed_at`,
+    [hashScanKey(key)],
+  );
+  if (!rows.length) return res.status(401).json({ error: 'missing or invalid scan key' });
+  res.status(201).json(rows[0]);
+});
+
+// ---- Current user's profile ----
+// Accounts are created by invite in Supabase Auth; on first login the frontend
+// calls POST /me to create the matching users row.
+
+// is_admin is read-only here: set it in the Supabase SQL editor (see db/migrations/001_init.sql).
+const PROFILE_FIELDS = ['first_name', 'last_name', 'username', 'ntfy_topic'];
+const PROFILE_COLUMNS = 'id, first_name, last_name, username, email, ntfy_topic, is_admin, created_at';
+
+app.get('/me', requireUser, (req, res) => {
+  const { id, first_name, last_name, username, email, ntfy_topic, is_admin, created_at } = req.user;
+  res.json({ id, first_name, last_name, username, email, ntfy_topic, is_admin, created_at });
+});
+
+app.post('/me', requireToken, async (req, res) => {
   const { first_name, last_name, username, ntfy_topic } = req.body ?? {};
   if (!first_name || !last_name || !username) {
     return res.status(400).json({ error: 'first_name, last_name and username are required' });
   }
   const { rows } = await query(
-    `insert into users (first_name, last_name, username, ntfy_topic)
-     values ($1, $2, $3, $4)
-     returning id, first_name, last_name, username, ntfy_topic, created_at`,
-    [first_name, last_name, username, ntfy_topic ?? null],
+    `insert into users (auth_id, email, first_name, last_name, username, ntfy_topic)
+     values ($1, $2, $3, $4, $5, $6)
+     returning ${PROFILE_COLUMNS}`,
+    [req.auth.id, req.auth.email, first_name, last_name, username, ntfy_topic ?? null],
   );
   res.status(201).json(rows[0]);
 });
 
-// ---- Tasks ----
+app.patch('/me', requireUser, async (req, res) => {
+  const body = req.body ?? {};
+  const fields = PROFILE_FIELDS.filter((f) => body[f] !== undefined);
+  if (!fields.length) return res.status(400).json({ error: `no updatable fields (${PROFILE_FIELDS.join(', ')})` });
+  const sets = fields.map((f, i) => `${f} = $${i + 1}`);
+  const { rows } = await query(
+    `update users set ${sets.join(', ')} where id = $${fields.length + 1} returning ${PROFILE_COLUMNS}`,
+    [...fields.map((f) => body[f]), req.user.id],
+  );
+  res.json(rows[0]);
+});
 
-app.get('/tasks', async (req, res) => {
-  const params = [];
-  let where = '';
-  if (req.query.user_id) {
-    params.push(req.query.user_id);
-    where = 'where t.user_id = $1';
-  }
+// ---- Tasks (logged-in user's own tasks only) ----
+
+const tasks = express.Router();
+tasks.use(requireUser);
+app.use('/tasks', tasks);
+
+tasks.get('/', async (req, res) => {
   const { rows } = await query(
     `select t.*,
             (select max(completed_at) from completion_events e where e.task_id = t.id) as last_completed_at
-     from tasks t ${where}
+     from tasks t
+     where t.user_id = $1
      order by t.id`,
-    params,
+    [req.user.id],
   );
-  res.json(rows);
+  res.json(rows.map(publicTask));
 });
 
-app.get('/tasks/:id', async (req, res) => {
-  const { rows } = await query('select * from tasks where id = $1', [req.params.id]);
+tasks.get('/:id', async (req, res) => {
+  const { rows } = await query('select * from tasks where id = $1 and user_id = $2', [req.params.id, req.user.id]);
   if (!rows.length) return res.status(404).json({ error: 'task not found' });
   const events = await query(
     'select id, completed_at, source from completion_events where task_id = $1 order by completed_at desc limit 20',
     [req.params.id],
   );
-  res.json({ ...rows[0], recent_completions: events.rows });
+  res.json({ ...publicTask(rows[0]), recent_completions: events.rows });
 });
 
-app.post('/tasks', async (req, res) => {
+tasks.post('/', async (req, res) => {
   const body = req.body ?? {};
-  if (!body.user_id || !body.name) {
-    return res.status(400).json({ error: 'user_id and name are required' });
-  }
-  const fields = ['user_id', ...TASK_FIELDS.filter((f) => body[f] !== undefined)];
-  const placeholders = fields.map((_, i) => `$${i + 1}`);
+  if (!body.name) return res.status(400).json({ error: 'name is required' });
+  const fields = TASK_FIELDS.filter((f) => body[f] !== undefined);
+  const { key, hash } = newScanKey();
+  const values = [req.user.id, hash, ...fields.map((f) => body[f])];
+  const placeholders = values.map((_, i) => `$${i + 1}`);
   const { rows } = await query(
-    `insert into tasks (${fields.join(', ')}) values (${placeholders.join(', ')}) returning *`,
-    fields.map((f) => body[f]),
+    `insert into tasks (user_id, scan_key_hash, ${fields.join(', ')}) values (${placeholders.join(', ')}) returning *`,
+    values,
   );
-  res.status(201).json(rows[0]);
+  // The only time this key is returned; the frontend shows it once.
+  res.status(201).json({ ...publicTask(rows[0]), scan_key: key });
 });
 
-app.patch('/tasks/:id', async (req, res) => {
+tasks.patch('/:id', async (req, res) => {
   const body = req.body ?? {};
   const fields = TASK_FIELDS.filter((f) => body[f] !== undefined);
   if (!fields.length) return res.status(400).json({ error: `no updatable fields (${TASK_FIELDS.join(', ')})` });
   const sets = fields.map((f, i) => `${f} = $${i + 1}`);
+  const n = fields.length;
   const { rows } = await query(
-    `update tasks set ${sets.join(', ')} where id = $${fields.length + 1} returning *`,
-    [...fields.map((f) => body[f]), req.params.id],
+    `update tasks set ${sets.join(', ')} where id = $${n + 1} and user_id = $${n + 2} returning *`,
+    [...fields.map((f) => body[f]), req.params.id, req.user.id],
   );
   if (!rows.length) return res.status(404).json({ error: 'task not found' });
-  res.json(rows[0]);
+  res.json(publicTask(rows[0]));
 });
 
-app.delete('/tasks/:id', async (req, res) => {
-  const { rowCount } = await query('delete from tasks where id = $1', [req.params.id]);
+// Make a new scan key for a task. The old key stops working immediately.
+tasks.post('/:id/scan-key', async (req, res) => {
+  const { key, hash } = newScanKey();
+  const { rowCount } = await query(
+    'update tasks set scan_key_hash = $1, scan_key_last_used_at = null where id = $2 and user_id = $3',
+    [hash, req.params.id, req.user.id],
+  );
+  if (!rowCount) return res.status(404).json({ error: 'task not found' });
+  res.status(201).json({ task_id: Number(req.params.id), scan_key: key });
+});
+
+tasks.delete('/:id', async (req, res) => {
+  const { rowCount } = await query('delete from tasks where id = $1 and user_id = $2', [req.params.id, req.user.id]);
   if (!rowCount) return res.status(404).json({ error: 'task not found' });
   res.status(204).end();
 });
 
 // Manually mark a task done (same effect as scanning its tag).
-app.post('/tasks/:id/complete', async (req, res) => {
+tasks.post('/:id/complete', async (req, res) => {
   const { rows } = await query(
     `insert into completion_events (task_id, source)
-     select id, 'manual' from tasks where id = $1
+     select id, 'manual' from tasks where id = $1 and user_id = $2
      returning *`,
-    [req.params.id],
+    [req.params.id, req.user.id],
   );
   if (!rows.length) return res.status(404).json({ error: 'task not found' });
-  res.status(201).json(rows[0]);
-});
-
-// ---- NFC scan: called by the NFC tag web app ----
-
-app.post('/scan/:tagId', async (req, res) => {
-  const secret = process.env.SCAN_SECRET;
-  if (secret && req.get('x-scan-secret') !== secret) {
-    return res.status(401).json({ error: 'bad scan secret' });
-  }
-  const { rows } = await query(
-    `insert into completion_events (task_id, source)
-     select id, 'nfc' from tasks where nfc_tag_id = $1
-     returning id, task_id, completed_at`,
-    [req.params.tagId],
-  );
-  if (!rows.length) return res.status(404).json({ error: 'no task for this tag' });
   res.status(201).json(rows[0]);
 });
 
