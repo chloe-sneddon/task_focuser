@@ -1,32 +1,42 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProfileSetupPage from './pages/ProfileSetupPage.jsx';
-import HomePage from './pages/HomePage.jsx';
+import TodayPage from './pages/TodayPage.jsx';
+import AddTaskPage from './pages/AddTaskPage.jsx';
+import ConnectTagPage from './pages/ConnectTagPage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
 
-// Pages that need a logged-in user with a profile.
-function RequireUser({ children }) {
+function Loading() {
+  return (
+    <main className="page">
+      <p className="hint center" style={{ marginTop: '40vh' }}>Loading…</p>
+    </main>
+  );
+}
+
+// Routes that need a logged-in user with a profile.
+function RequireUser() {
   const { status, error, reload, signOut } = useAuth();
-  if (status === 'loading') return <p className="center muted">Loading…</p>;
+  if (status === 'loading') return <Loading />;
   if (status === 'signed_out') return <Navigate to="/login" replace />;
   if (status === 'no_profile') return <ProfileSetupPage />;
   if (status === 'error') {
     return (
-      <main className="card">
-        <p className="error">Couldn't load your profile: {error}</p>
-        <button onClick={reload}>Try again</button>
-        <button className="link" onClick={signOut}>
-          Log out
-        </button>
+      <main className="page">
+        <div className="brand">Task Focuser</div>
+        <div className="error" role="alert" style={{ marginTop: 72 }}>Couldn't load your profile: {error}</div>
+        <button className="btn" onClick={reload}>Try again</button>
+        <button className="btn text" onClick={signOut}>Log out</button>
       </main>
     );
   }
-  return children;
+  return <Outlet />;
 }
 
 function LoginRoute() {
   const { status } = useAuth();
-  if (status === 'loading') return <p className="center muted">Loading…</p>;
+  if (status === 'loading') return <Loading />;
   if (status !== 'signed_out') return <Navigate to="/" replace />;
   return <LoginPage />;
 }
@@ -37,14 +47,12 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginRoute />} />
-          <Route
-            path="/"
-            element={
-              <RequireUser>
-                <HomePage />
-              </RequireUser>
-            }
-          />
+          <Route element={<RequireUser />}>
+            <Route path="/" element={<TodayPage />} />
+            <Route path="/tasks/new" element={<AddTaskPage />} />
+            <Route path="/connect-tag" element={<ConnectTagPage />} />
+            <Route path="/account" element={<AccountPage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

@@ -1,0 +1,754 @@
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      Task Focuser · Mobile wireframes
+    </title>
+    <style>
+:root {
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:#19251f;
+  background:#f2f4ef;
+  font-synthesis:none
+}
+* {
+  box-sizing:border-box
+}
+body {
+  margin:0;
+  padding:28px 18px 60px
+}
+.intro {
+  max-width:1100px;
+  margin:0 auto 28px
+}
+.intro h1 {
+  margin:0 0 8px;
+  font-size:30px
+}
+.intro p {
+  color:#66736b;
+  margin:0
+}
+.grid {
+  max-width:1100px;
+  margin:auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:28px;
+  align-items:start
+}
+.frame {
+  width:100%;
+  max-width:360px;
+  margin:auto;
+  background:#fff;
+  border:1px solid #d9ded8;
+  border-radius:30px;
+  padding:12px;
+  box-shadow:0 12px 35px #253a2c12
+}
+.screen {
+  min-height:650px;
+  border:1px solid #e6e9e4;
+  border-radius:21px;
+  padding:20px 17px;
+  position:relative;
+  overflow:hidden;
+  background:#fbfcfa
+}
+.status {
+  font-size:11px;
+  font-weight:700;
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:25px
+}
+.brand {
+  font-weight:800;
+  font-size:13px;
+  color:#397154
+}
+.brand i {
+  font-style:normal;
+  display:inline-grid;
+  place-items:center;
+  background:#e6f1e9;
+  border-radius:8px;
+  width:25px;
+  height:25px;
+  margin-right:6px
+}
+.eyebrow {
+  color:#768078;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  font-size:10px;
+  font-weight:700;
+  margin:20px 0 7px
+}
+.screen h2 {
+  font-size:25px;
+  letter-spacing:-.04em;
+  margin:3px 0 7px
+}
+.sub {
+  color:#748077;
+  font-size:13px;
+  line-height:1.5;
+  margin:0 0 20px
+}
+.label {
+  font-size:12px;
+  font-weight:700;
+  display:block;
+  margin:15px 0 6px
+}
+.input,.select {
+  border:1px solid #dce2dc;
+  background:white;
+  border-radius:10px;
+  padding:12px;
+  width:100%;
+  font-size:13px;
+  color:#6c776f
+}
+.row {
+  display:flex;
+  gap:9px
+}
+.row>* {
+  flex:1
+}
+.btn {
+  display:block;
+  width:100%;
+  border:0;
+  border-radius:11px;
+  background:#316d4c;
+  color:white;
+  padding:13px;
+  font-size:13px;
+  font-weight:700;
+  margin-top:15px;
+  text-align:center
+}
+.btn.secondary {
+  background:#edf3ee;
+  color:#316d4c
+}
+.btn.small {
+  width:auto;
+  display:inline-block;
+  padding:10px 12px;
+  margin:0
+}
+.top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between
+}
+.avatar {
+  border:0;
+  background:#e8efe9;
+  border-radius:50%;
+  width:34px;
+  height:34px;
+  color:#316d4c;
+  font-weight:700
+}
+.progress {
+  background:#e7eee8;
+  border-radius:99px;
+  height:7px;
+  margin:14px 0
+}
+.progress b {
+  display:block;
+  background:#4b9365;
+  width:60%;
+  height:100%;
+  border-radius:99px
+}
+.filters {
+  display:flex;
+  gap:7px;
+  margin:18px 0
+}
+.chip {
+  border:1px solid #e0e5df;
+  border-radius:99px;
+  padding:7px 10px;
+  font-size:11px;
+  color:#68756c
+}
+.chip.on {
+  background:#e8f1e9;
+  border-color:#cce0d0;
+  color:#316d4c
+}
+.task {
+  background:white;
+  border:1px solid #e6eae5;
+  border-radius:13px;
+  padding:12px;
+  margin:9px 0;
+  display:flex;
+  gap:10px;
+  align-items:flex-start
+}
+.check {
+  width:19px;
+  height:19px;
+  border:1px solid #b7c4b9;
+  border-radius:6px;
+  flex:none
+}
+.check.done {
+  background:#4b9365;
+  border-color:#4b9365;
+  color:white;
+  text-align:center;
+  font-size:12px
+}
+.taskcopy {
+  flex:1
+}
+.taskname {
+  font-size:13px;
+  font-weight:700;
+  margin:1px 0 5px
+}
+.meta {
+  font-size:10px;
+  color:#758078;
+  line-height:1.5
+}
+.badge {
+  font-size:9px;
+  color:#397154;
+  background:#edf4ee;
+  border-radius:99px;
+  padding:4px 7px;
+  white-space:nowrap
+}
+.addfab {
+  position:absolute;
+  bottom:22px;
+  right:19px;
+  border-radius:14px;
+  padding:13px 16px;
+  background:#316d4c;
+  color:white;
+  font-weight:700;
+  box-shadow:0 5px 14px #316d4c33
+}
+.note {
+  background:#f3f6f2;
+  border-radius:11px;
+  padding:12px;
+  font-size:11px;
+  line-height:1.55;
+  color:#59665d;
+  margin:14px 0
+}
+.steps {
+  font-size:11px;
+  line-height:1.65;
+  padding-left:18px;
+  color:#45534a
+}
+.key {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border:1px dashed #aebdb0;
+  border-radius:10px;
+  padding:11px;
+  font:11px monospace;
+  background:#fff
+}
+.link {
+  font-size:11px;
+  color:#397154;
+  text-decoration:underline
+}
+.bottom {
+  position:absolute;
+  bottom:0;
+  left:0;
+  right:0;
+  border-top:1px solid #e8ebe7;
+  background:#fff;
+  padding:13px 20px;
+  display:flex;
+  justify-content:space-around;
+  color:#758078;
+  font-size:10px
+}
+.bottom strong {
+  color:#316d4c
+}
+.divider {
+  border-top:1px solid #e9ece8;
+  margin:18px 0
+}
+.screen-label {
+  text-align:center;
+  color:#66736b;
+  font-size:12px;
+  font-weight:700;
+  margin:12px 0 0
+}
+
+    </style>
+  </head>
+  <body>
+    <header class="intro">
+      <h1>
+        Task Focuser · Mobile-first wireframes
+      </h1>
+      <p>
+        Core screens sized for a phone viewport. Each frame shows a representative default state.
+      </p>
+    </header>
+    <main class="grid">
+      <section>
+        <div class="frame">
+          <div class="screen">
+            <div class="status">
+              <span>
+                9:41
+              </span>
+              <span>
+                ●●● ▰
+              </span>
+            </div>
+            <div style="text-align:center;margin-top:75px">
+              <div class="brand">
+                Task Focuser
+              </div>
+              <p class="eyebrow">
+                Welcome back
+              </p>
+              <h2>
+                Log in
+              </h2>
+              <p class="sub">
+                Sign in to see what’s on your list.
+              </p>
+            </div>
+            <label class="label">
+              Email
+            </label>
+            <div class="input">
+              you@example.com
+            </div>
+            <label class="label">
+              Password
+            </label>
+            <div class="input">
+              ••••••••
+            </div>
+            <button class="btn">
+              Log in
+            </button>
+            <div class="note" style="text-align:center">
+              Accounts are by invitation only.
+            </div>
+            <p class="meta" style="text-align:center;color:#b24d42">
+              Example error: Email or password is incorrect.
+            </p>
+          </div>
+        </div>
+        <div class="screen-label">
+          01 · Log in
+        </div>
+      </section>
+      <section>
+        <div class="frame">
+          <div class="screen">
+            <div class="status">
+              <span>
+                9:41
+              </span>
+              <span>
+                ●●● ▰
+              </span>
+            </div>
+            <div class="brand">
+              Task Focuser
+            </div>
+            <p class="eyebrow">
+              First time here
+            </p>
+            <h2>
+              Set up your profile
+            </h2>
+            <p class="sub">
+              A few details to personalize your workspace.
+            </p>
+            <label class="label">
+              First name
+            </label>
+            <div class="input">
+              Chloe
+            </div>
+            <label class="label">
+              Last name
+            </label>
+            <div class="input">
+              Morgan
+            </div>
+            <label class="label">
+              Username
+            </label>
+            <div class="input">
+              chloem
+            </div>
+            <label class="label">
+              ntfy topic
+              <span style="font-weight:400">
+                · optional
+              </span>
+            </label>
+            <div class="input">
+              For phone reminders
+            </div>
+            <button class="btn">
+              Save profile
+            </button>
+            <p class="meta" style="color:#b24d42">
+              Username is already taken.
+            </p>
+            <div class="link">
+              Log out
+            </div>
+          </div>
+        </div>
+        <div class="screen-label">
+          02 · Set up profile
+        </div>
+      </section>
+      <section>
+        <div class="frame">
+          <div class="screen">
+            <div class="status">
+              <span>
+                9:41
+              </span>
+              <span>
+                ●●● ▰
+              </span>
+            </div>
+            <div class="top">
+              <div class="brand">
+                Task Focuser
+              </div>
+              <button class="avatar">
+                CM
+              </button>
+            </div>
+            <p class="eyebrow">
+              Tuesday, December 9
+            </p>
+            <h2>
+              Today
+            </h2>
+            <p class="sub">
+              You’re making steady progress.
+            </p>
+            <div class="top">
+              <b style="font-size:12px">
+                3 of 5 complete
+              </b>
+              <span class="meta">
+                60%
+              </span>
+            </div>
+            <div class="progress">
+              <b>
+              </b>
+            </div>
+            <div class="filters">
+              <span class="chip on">
+                All 5
+              </span>
+              <span class="chip">
+                To do 2
+              </span>
+              <span class="chip">
+                Done 3
+              </span>
+            </div>
+            <div class="task">
+              <div class="check done">
+                ✓
+              </div>
+              <div class="taskcopy">
+                <p class="taskname">
+                  Take morning vitamins
+                </p>
+                <div class="meta">
+                  Daily · Completed 8:05 AM
+                </div>
+              </div>
+              <span class="badge">
+                Tag linked
+              </span>
+            </div>
+            <div class="task">
+              <div class="check">
+              </div>
+              <div class="taskcopy">
+                <p class="taskname">
+                  Water the plants
+                </p>
+                <div class="meta">
+                  Daily · Reminder at 6:00 PM
+                </div>
+              </div>
+              <span class="badge">
+                Tag linked
+              </span>
+            </div>
+            <div class="task">
+              <div class="check">
+              </div>
+              <div class="taskcopy">
+                <p class="taskname">
+                  Pack lunch
+                </p>
+                <div class="meta">
+                  Weekdays · Reminder at 7:30 PM
+                </div>
+              </div>
+              <span class="badge">
+                Link tag
+              </span>
+            </div>
+            <div class="addfab">
+              ＋ Add task
+            </div>
+            <div class="bottom">
+              <strong>
+                ✓ Today
+              </strong>
+              <span>
+                ☻ Account
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="screen-label">
+          03 · Today
+        </div>
+      </section>
+      <section>
+        <div class="frame">
+          <div class="screen">
+            <div class="status">
+              <span>
+                9:41
+              </span>
+              <span>
+                ●●● ▰
+              </span>
+            </div>
+            <div class="top">
+              <span class="link">
+                ← Today
+              </span>
+              <span class="meta">
+                1 of 2
+              </span>
+            </div>
+            <p class="eyebrow">
+              New reminder
+            </p>
+            <h2>
+              Add a task
+            </h2>
+            <p class="sub">
+              Set it once. We’ll only remind you if it’s still open.
+            </p>
+            <label class="label">
+              Task
+            </label>
+            <div class="input">
+              Water the plants
+            </div>
+            <label class="label">
+              Notification message · optional
+            </label>
+            <div class="input">
+              Living room + kitchen
+            </div>
+            <label class="label">
+              First reminder
+            </label>
+            <div class="input">
+              Dec 10, 2026 · 6:00 PM
+            </div>
+            <label class="label">
+              Repeat
+            </label>
+            <div class="select">
+              Daily　⌄
+            </div>
+            <div class="note">
+              No reminder? Clear the first reminder date and time.
+            </div>
+            <button class="btn">
+              Add task
+            </button>
+            <button class="btn secondary">
+              Cancel
+            </button>
+          </div>
+        </div>
+        <div class="screen-label">
+          04 · Add task
+        </div>
+      </section>
+      <section>
+        <div class="frame">
+          <div class="screen">
+            <div class="status">
+              <span>
+                9:41
+              </span>
+              <span>
+                ●●● ▰
+              </span>
+            </div>
+            <div class="top">
+              <span class="link">
+                ← Today
+              </span>
+              <span class="meta">
+                Setup
+              </span>
+            </div>
+            <p class="eyebrow">
+              Make completion one tap
+            </p>
+            <h2>
+              Connect a tag
+            </h2>
+            <p class="sub">
+              Choose the task this NFC tag should complete.
+            </p>
+            <label class="label">
+              Task
+            </label>
+            <div class="select">
+              Water the plants　⌄
+            </div>
+            <div class="note">
+              Generating a new key will stop any tag using the previous key.
+            </div>
+            <button class="btn">
+              Generate scan key
+            </button>
+            <div class="divider">
+            </div>
+            <p class="eyebrow">
+              After generating
+            </p>
+            <h2 style="font-size:18px">
+              Save your scan key
+            </h2>
+            <div class="key">
+              <span>
+                ••••••••••••••••••
+              </span>
+              <span class="link">
+                Copy
+              </span>
+            </div>
+            <p class="meta" style="margin-top:8px">
+              This key is shown once. Store it before leaving this screen.
+            </p>
+            <ol class="steps">
+              <li>
+                Open iPhone Shortcuts → Automation → NFC.
+              </li>
+              <li>
+                Scan the tag and add “Get Contents of URL”.
+              </li>
+              <li>
+                POST to the scan endpoint with the key as a Bearer token.
+              </li>
+              <li>
+                Turn off “Ask Before Running”.
+              </li>
+            </ol>
+            <button class="btn">
+              Done
+            </button>
+          </div>
+        </div>
+        <div class="screen-label">
+          05 · Connect tag
+        </div>
+      </section>
+      <section>
+        <div class="frame">
+          <div class="screen">
+            <div class="status">
+              <span>
+                9:41
+              </span>
+              <span>
+                ●●● ▰
+              </span>
+            </div>
+            <span class="link">
+              × Close
+            </span>
+            <p class="eyebrow">
+              Your workspace
+            </p>
+            <h2>
+              Account
+            </h2>
+            <div class="task" style="align-items:center;margin-top:22px">
+              <div class="avatar" style="display:grid;place-items:center">
+                CM
+              </div>
+              <div class="taskcopy">
+                <p class="taskname">
+                  Chloe Morgan
+                </p>
+                <div class="meta">
+                  @chloem
+                  <br>
+                  chloe@example.com
+                </div>
+              </div>
+            </div>
+            <label class="label">
+              Phone reminders
+            </label>
+            <div class="note">
+              ntfy topic configured · ready for reminders
+            </div>
+            <div class="divider">
+            </div>
+            <button class="btn secondary">
+              Log out
+            </button>
+            <p class="meta" style="text-align:center;margin-top:25px">
+              Task Focuser
+            </p>
+          </div>
+        </div>
+        <div class="screen-label">
+          06 · Account sheet
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>
+      Connect tag · Task Focuser wireframe
+    </title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="page">
+      <div class="status">
+        <span>
+          9:41
+        </span>
+        <span>
+          ●●● ▰
+        </span>
+      </div>
+      <div class="back">
+        ← Back to Today
+      </div>
+      <p class="eyebrow">
+        NFC setup
+      </p>
+      <h1>
+        Connect a tag
+      </h1>
+      <p class="muted">
+        Choose a task, then connect its scan key to an NFC tag.
+      </p>
+      <div class="field">
+        <label>
+          Task
+        </label>
+        <div class="select">
+          Water the plants　⌄
+        </div>
+      </div>
+      <div class="card">
+        Creating a new scan key disables any older key for this task.
+      </div>
+      <button class="btn">
+        Generate scan key
+      </button>
+      <hr class="rule">
+      <p class="eyebrow">
+        Key generated
+      </p>
+      <h2 style="margin-top:0">
+        Save this key
+      </h2>
+      <div class="key">
+        <span>
+          sk_live_••••••••••••
+        </span>
+        <strong style="color:#316d4c">
+          Copy
+        </strong>
+      </div>
+      <p class="hint">
+        For security, this key is shown once. Copy it before leaving.
+      </p>
+      <div class="step">
+        <span class="num">
+          1
+        </span>
+        <span>
+          Open Shortcuts → Automation → NFC and scan your tag.
+        </span>
+      </div>
+      <div class="step">
+        <span class="num">
+          2
+        </span>
+        <span>
+          Add “Get Contents of URL” and use the scan endpoint.
+        </span>
+      </div>
+      <div class="step">
+        <span class="num">
+          3
+        </span>
+        <span>
+          Set method to POST and add the key as a Bearer token.
+        </span>
+      </div>
+      <div class="step">
+        <span class="num">
+          4
+        </span>
+        <span>
+          Turn off “Ask Before Running”. Tap the tag to complete the task.
+        </span>
+      </div>
+      <button class="btn">
+        Done
+      </button>
+      <hr class="rule">
+      <div class="card">
+        No tasks yet. Add a task first, then return here to connect its tag.
+      </div>
+    </main>
+  </body>
+</html>

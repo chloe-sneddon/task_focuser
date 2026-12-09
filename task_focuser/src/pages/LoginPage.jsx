@@ -19,16 +19,30 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="card">
-      <h1>Task Focuser</h1>
+    <main className="page">
+      <div className="brand">Task Focuser</div>
+      <div style={{ marginTop: 72 }}>
+        <p className="eyebrow">Welcome back</p>
+        <h1>Log in</h1>
+        <p className="muted">Sign in to see what’s on your list.</p>
+      </div>
       <form onSubmit={onSubmit}>
-        <label>
-          Email
-          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          Password
+        <label className="field">
+          <span>Email</span>
           <input
+            className="input"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Password</span>
+          <input
+            className="input"
             type="password"
             autoComplete="current-password"
             required
@@ -36,12 +50,12 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={busy}>
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <p className="muted">Accounts are by invitation only.</p>
+      <p className="hint center">Accounts are by invitation only.</p>
     </main>
   );
 }

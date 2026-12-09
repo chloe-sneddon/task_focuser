@@ -9,4 +9,5 @@
 | 12/08                | Created  wireframes and worked on implementing frontend requirements                                                                  | 3       |
 | 12/08                     | Collaboration on my project, feedback on design and implementation                                                                                                                                      | 1        |
 | 12/08                          | Research on nfty and supabase authentication expiration                                                                                                                                                                                                        | 3         |
-| **Total**  |                                        | **15** |
+| 12/09                               | switched existing pages to mobile first pages                                                                                                                                                                                                                                                               | 2          |
+| **Total**  |                                        | **17** |

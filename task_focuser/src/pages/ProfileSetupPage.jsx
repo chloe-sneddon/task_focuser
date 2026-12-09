@@ -10,6 +10,7 @@ export default function ProfileSetupPage() {
   const [busy, setBusy] = useState(false);
 
   const field = (name) => ({
+    className: 'input',
     value: form[name],
     onChange: (e) => setForm({ ...form, [name]: e.target.value }),
   });
@@ -28,34 +29,39 @@ export default function ProfileSetupPage() {
   }
 
   return (
-    <main className="card">
+    <main className="page">
+      <div className="brand">Task Focuser</div>
+      <p className="eyebrow">One-time setup</p>
       <h1>Set up your profile</h1>
-      <p className="muted">Logged in as {session?.user?.email}</p>
+      <p className="muted">Personalize your workspace and phone reminders.</p>
+      <p className="hint">Signed in as {session?.user?.email}</p>
       <form onSubmit={onSubmit}>
-        <label>
-          First name
+        <label className="field">
+          <span>First name</span>
           <input required autoComplete="given-name" {...field('first_name')} />
         </label>
-        <label>
-          Last name
+        <label className="field">
+          <span>Last name</span>
           <input required autoComplete="family-name" {...field('last_name')} />
         </label>
-        <label>
-          Username
-          <input required autoComplete="username" {...field('username')} />
+        <label className="field">
+          <span>Username</span>
+          <input required autoComplete="username" autoCapitalize="none" {...field('username')} />
+          <p className="hint">This name identifies your account.</p>
         </label>
-        <label>
-          ntfy topic <span className="muted">(optional, for phone reminders)</span>
-          <input {...field('ntfy_topic')} />
+        <label className="field">
+          <span>
+            ntfy topic <span className="optional">(optional)</span>
+          </span>
+          <input placeholder="Your notification topic" autoCapitalize="none" {...field('ntfy_topic')} />
+          <p className="hint">Used to deliver phone reminders.</p>
         </label>
-        {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={busy}>
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save profile'}
         </button>
       </form>
-      <button className="link" onClick={signOut}>
-        Log out
-      </button>
+      <button className="btn text" onClick={signOut}>Log out</button>
     </main>
   );
 }
