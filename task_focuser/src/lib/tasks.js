@@ -1,20 +1,22 @@
 // Helpers for turning GET /tasks rows into what the Today page shows.
 //
-// How the wireframe maps onto the task model:
-//   "today's tasks"  active tasks whose reminder slot falls today (the upcoming
-//                    one, or for repeating tasks the one that already fired),
-//                    plus any completed today
-//   completed        last_completed_at is today (there's no un-complete endpoint,
-//                    so a completed task's checkbox is locked)
-//   tag linked       the task's scan key has been used at least once
-const UNIT_MS = { milliseconds: 1, seconds: 1e3, minutes: 6e4, hours: 36e5, days: 864e5, months: 30 * 864e5, years: 365 * 864e5 };
+// "Done" uses calendar days (in the device's timezone), matching the reminder job:
+//   repeating task  a completion counts for the reminder on the day it was done,
+//                   or, if that day has no reminder, for the next reminder. So
+//                   the task is done for a reminder if it was completed after
+//                   the previous reminder's day, up to and including its own day.
+//   one-off task, or no reminder set: done once it has been completed at all
+//
+// Today's sections:
+//   overdue    a reminder went off today and the task isn't done (one-off tasks
+//              stay overdue until done, whichever day the reminder was)
+//   todo       its reminder is later today, or it has no reminder at all; and
+//              it isn't done
+//   completed  done for today's reminder (even if completed on an earlier day),
+//              or completed today. Tasks without a reminder drop off Today
+//              after that day.
 
 // reminder_interval arrives as node-postgres's interval object, e.g. {"days": 7}.
-function intervalMs(iv) {
-  if (!iv) return null;
-  return Object.entries(iv).reduce((sum, [k, v]) => sum + (UNIT_MS[k] ?? 0) * v, 0) || null;
-}
-
 export function intervalLabel(iv) {
   if (!iv) return 'One-off';
   const parts = Object.entries(iv).filter(([k, v]) => v && k !== 'milliseconds');
@@ -31,24 +33,131 @@ export function intervalLabel(iv) {
 export const sameDay = (a, b) => a.toDateString() === b.toDateString();
 export const fmtTime = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-// Adds the fields the Today page works from: next, slot (today's reminder time),
-// completed, doneToday, tagLinked.
-export function decorate(task, now) {
-  const next = task.next_reminder_at ? new Date(task.next_reminder_at) : null;
-  const ms = intervalMs(task.reminder_interval);
-  const prev = next && ms ? new Date(next.getTime() - ms) : null;
+export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// Local "YYYY-MM-DDTHH:mm" strings (the datetime-local format), used by the
+// date picker and the Add task form.
+const pad = (n) => String(n).padStart(2, '0');
+export function toLocalValue(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export function parseLocalValue(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v ?? '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+}
+
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+// d moved by an interval ({days: 7}, {months: 1}...) in local wall-clock time,
+// like the reminder job does. sign = -1 steps back.
+function shift(d, iv, sign) {
+  const r = new Date(d);
+  const n = (unit) => sign * (iv[unit] ?? 0);
+  r.setFullYear(r.getFullYear() + n('years'), r.getMonth() + n('months'), r.getDate() + n('days'));
+  r.setHours(r.getHours() + n('hours'), r.getMinutes() + n('minutes'), r.getSeconds() + n('seconds'));
+  return r;
+}
+
+// Adds the fields the Today and task pages work from:
+//   target     the reminder a completion now counts for: today's (earlier or
+//              later), otherwise the next one. For one-off tasks, its reminder.
+//   done       done for target (one-off: ever completed)
+//   doneToday  completed today
+//   section    'overdue', 'todo', 'completed', or null when it isn't on Today
+//   dueAt      the reminder time shown on Today (null without a reminder)
+// plus next, completed (Dates) and tagLinked.
+export function classify(task, now) {
+  let next = task.next_reminder_at ? new Date(task.next_reminder_at) : null;
+  let last = task.last_reminder_at ? new Date(task.last_reminder_at) : null;
   const completed = task.last_completed_at ? new Date(task.last_completed_at) : null;
-  const slot = next && sameDay(next, now) ? next : prev && sameDay(prev, now) ? prev : null;
+  const iv = task.reminder_interval;
+  const noReminder = !next && !last;
+  const repeating = Boolean(iv) && !noReminder;
+  const doneToday = Boolean(completed && sameDay(completed, now));
+
+  // If the reminder job hasn't caught up yet (it runs periodically, and not at
+  // all in local dev), next_reminder_at can be in the past. Work from the slots
+  // the job would leave: the latest one that has passed, and the one after it.
+  if (repeating && next && next <= now) {
+    let slot = next;
+    for (let i = 0; i < 10_000; i++) {
+      const after = shift(slot, iv, 1);
+      if (after > now || after <= slot) break;
+      slot = after;
+    }
+    last = slot;
+    next = shift(slot, iv, 1);
+  }
+
+  let target;
+  let done;
+  if (repeating) {
+    let prev;
+    if (next && sameDay(next, now)) [target, prev] = [next, last];
+    else if (last && sameDay(last, now)) [target, prev] = [last, shift(last, iv, -1)];
+    else [target, prev] = [next, last];
+    done = Boolean(
+      completed &&
+        (!target || startOfDay(completed) <= startOfDay(target)) &&
+        (!prev || startOfDay(completed) > startOfDay(prev)),
+    );
+  } else {
+    target = next ?? last;
+    done = Boolean(completed);
+  }
+  const targetToday = Boolean(target && sameDay(target, now));
+
+  let section = null;
+  let dueAt = null;
+  if (doneToday || (done && targetToday)) {
+    section = 'completed';
+    dueAt = target;
+  } else if (task.active && !done) {
+    if (repeating) {
+      if (targetToday) {
+        section = target <= now ? 'overdue' : 'todo';
+        dueAt = target;
+      }
+    } else if (noReminder) {
+      section = 'todo';
+    } else {
+      // A reminder that's due but the reminder job hasn't handled yet still counts.
+      const passed = next && next <= now ? next : last;
+      if (passed) [section, dueAt] = ['overdue', passed];
+      else if (sameDay(next, now)) [section, dueAt] = ['todo', next];
+    }
+  }
+
   return {
     ...task,
     next,
-    slot,
     completed,
-    doneToday: Boolean(completed && sameDay(completed, now)),
+    target,
+    done,
+    doneToday,
+    section,
+    dueAt,
     tagLinked: Boolean(task.scan_key_last_used_at),
   };
 }
 
 export function initials(profile) {
   return `${profile.first_name?.[0] ?? ''}${profile.last_name?.[0] ?? ''}`.toUpperCase();
+}
+
+// "Today · 6:00 PM", "Tomorrow · 6:00 PM" or "Wed, Dec 10 · 6:00 PM".
+export function fmtWhen(d, now = new Date()) {
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const day = sameDay(d, now)
+    ? 'Today'
+    : sameDay(d, tomorrow)
+      ? 'Tomorrow'
+      : d.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
+        });
+  return `${day} · ${fmtTime(d)}`;
 }

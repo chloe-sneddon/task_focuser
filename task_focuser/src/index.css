@@ -6,6 +6,10 @@
   background: #eef1eb;
   font-synthesis: none;
   font-optical-sizing: auto;
+  /* Native controls (date/time pickers, checkboxes, selects) use this for their
+     highlights instead of the browser's default blue. */
+  accent-color: #316d4c;
+  color-scheme: light;
   --green: #316d4c;
   --green-mid: #4c9365;
   --green-soft: #edf3ed;
@@ -32,6 +36,12 @@ button {
 button:disabled {
   cursor: default;
   opacity: 0.6;
+}
+
+/* Keyboard focus ring in the app's green instead of the browser's blue. */
+:focus-visible {
+  outline: 2px solid var(--green-mid);
+  outline-offset: 2px;
 }
 
 a {
@@ -143,6 +153,65 @@ h2 {
 textarea.input {
   height: 76px;
   resize: vertical;
+}
+
+/* A check-mark option, styled like the task checkboxes. */
+.check-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  margin: 18px 0;
+  border: 1px solid #dce3dc;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 1px 2px #1b34220a;
+}
+
+.check-row input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 1.5px solid #bbc7bd;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.check-row input:checked {
+  background: var(--green-mid);
+  border-color: var(--green-mid);
+}
+
+.check-row input:checked::after {
+  content: '✓';
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.check-row input:focus-visible {
+  outline: 2px solid #4c936555;
+  outline-offset: 2px;
+}
+
+.check-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.check-row small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #78857b;
 }
 
 select.input {
@@ -314,7 +383,10 @@ select.input {
 .check.done {
   background: var(--green-mid);
   border-color: var(--green-mid);
-  opacity: 1;
+}
+
+.check.done:not(:disabled):hover {
+  background: #3f7f56;
 }
 
 .taskmain {
@@ -466,4 +538,295 @@ select.input {
   border: 0;
   border-top: 1px solid #e7ebe6;
   margin: 24px 0;
+}
+
+/* Tasks list and task details */
+.section-title {
+  color: #698072;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 10px;
+  font-weight: 700;
+  margin: 26px 0 4px;
+}
+
+a.task {
+  color: inherit;
+  text-decoration: none;
+}
+
+.task.paused {
+  background: #f7f8f6;
+}
+
+.task.paused .taskname {
+  color: #7d887f;
+}
+
+.tag.muted-tag {
+  background: #eff1ee;
+  color: #78847b;
+}
+
+.chevron {
+  color: #a8b3aa;
+  align-self: center;
+}
+
+.details {
+  margin: 0;
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf0ec;
+  font-size: 13px;
+}
+
+.details dt {
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+  text-align: right;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.btn.danger {
+  background: #fff5f1;
+  color: #a3483c;
+  box-shadow: none;
+}
+
+.btn.danger.solid {
+  background: #b5483b;
+  color: #fff;
+}
+
+.plain-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Today sections */
+.section-title.overdue,
+.task.overdue .when {
+  color: #a76d2e;
+}
+
+.task.overdue {
+  border-color: #f1e4d2;
+}
+
+/* Date and time picker (components/DateTimePicker.jsx) */
+.date-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.date-field svg {
+  flex: none;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.picker-sheet {
+  width: var(--page-width);
+  max-width: none;
+  max-height: 92svh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: #fbfcf9;
+  color: var(--ink);
+  box-shadow: 0 -10px 40px #1d342126;
+}
+
+.picker-sheet::backdrop {
+  background: rgb(24 37 29 / 0.35);
+}
+
+.picker-body {
+  padding: 18px 20px calc(16px + env(safe-area-inset-bottom));
+}
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.picker-head strong {
+  font: 800 16px 'Manrope', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.picker-nav {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.picker-weekday {
+  font-size: 10px;
+  font-weight: 700;
+  color: #8a968d;
+  padding: 4px 0;
+}
+
+.picker-day {
+  aspect-ratio: 1;
+  max-height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font: 600 14px 'DM Sans', sans-serif;
+}
+
+.picker-day:not(:disabled):hover {
+  background: var(--green-soft);
+}
+
+.picker-day.today {
+  border-color: #9cc5a8;
+  color: var(--green);
+}
+
+.picker-day.selected,
+.picker-day.selected:hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.picker-day:disabled {
+  color: #c3cbc5;
+  opacity: 1;
+}
+
+.picker-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dce3dc;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.stepper button {
+  width: 34px;
+  height: 42px;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-size: 18px;
+}
+
+.stepper button:hover {
+  background: var(--green-soft);
+}
+
+.stepper-input {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: center;
+  font: 700 18px 'DM Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--green);
+}
+
+.stepper-input:focus {
+  outline: none;
+  background: #dcebdf;
+  color: var(--green);
+}
+
+.stepper-input::selection {
+  background: #b9d8c2;
+}
+
+.picker-colon {
+  font-weight: 700;
+  font-size: 18px;
+  color: #8a968d;
+}
+
+.segmented {
+  display: flex;
+  margin-left: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #edf1ec;
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 10px;
+  background: none;
+  color: #65736a;
+  font: 700 12px 'DM Sans', sans-serif;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--green);
+  color: #fff;
+}
+
+.picker-quick {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 14px 0 6px;
+}
+
+.picker-summary {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+  margin: 10px 0 0;
+}
+
+.picker-summary.past {
+  color: #a3483c;
 }

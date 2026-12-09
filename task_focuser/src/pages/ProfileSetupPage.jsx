@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
+import { browserTimeZone } from '../lib/tasks.js';
 
 export default function ProfileSetupPage() {
   const { session, setProfile, signOut } = useAuth();
-  const [form, setForm] = useState({ first_name: '', last_name: '', username: '', ntfy_topic: '' });
+  const [form, setForm] = useState({ first_name: '', last_name: '', username: '' });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -20,7 +21,7 @@ export default function ProfileSetupPage() {
     setBusy(true);
     setError(null);
     try {
-      const body = { ...form, ntfy_topic: form.ntfy_topic.trim() || null };
+      const body = { ...form, timezone: browserTimeZone() };
       setProfile(await api('/me', { method: 'POST', body }));
     } catch (err) {
       setError(err.status === 409 ? 'That username is taken.' : err.message);
@@ -33,7 +34,7 @@ export default function ProfileSetupPage() {
       <div className="brand">Task Focuser</div>
       <p className="eyebrow">One-time setup</p>
       <h1>Set up your profile</h1>
-      <p className="muted">Personalize your workspace and phone reminders.</p>
+      <p className="muted">Tell us a little about you to finish setting up.</p>
       <p className="hint">Signed in as {session?.user?.email}</p>
       <form onSubmit={onSubmit}>
         <label className="field">
@@ -49,13 +50,7 @@ export default function ProfileSetupPage() {
           <input required autoComplete="username" autoCapitalize="none" {...field('username')} />
           <p className="hint">This name identifies your account.</p>
         </label>
-        <label className="field">
-          <span>
-            ntfy topic <span className="optional">(optional)</span>
-          </span>
-          <input placeholder="Your notification topic" autoCapitalize="none" {...field('ntfy_topic')} />
-          <p className="hint">Used to deliver phone reminders.</p>
-        </label>
+        <p className="hint">You can set up reminders on your phone from your Account page afterwards.</p>
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save profile'}

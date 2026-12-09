@@ -5,6 +5,7 @@ export default function BottomNav() {
   return (
     <nav className="nav" aria-label="Main">
       <NavLink to="/" end className={cls}>✓ Today</NavLink>
+      <NavLink to="/tasks" end className={cls}>☰ Tasks</NavLink>
       <NavLink to="/account" className={cls}>◉ Account</NavLink>
     </nav>
   );

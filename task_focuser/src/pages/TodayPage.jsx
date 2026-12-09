@@ -1,39 +1,47 @@
-// Today: progress, today's tasks with filters, completing a task, and tag status.
-// Backed by GET /tasks and POST /tasks/:id/complete.
+// Today: progress, then today's tasks in Overdue / To do / Completed sections
+// (see classify in lib/tasks.js). Backed by GET /tasks, POST /tasks/:id/complete
+// and, to undo a completion, DELETE /tasks/:id/completions/:eventId.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
 import { confettiFrom } from '../lib/confetti.js';
-import { decorate, fmtTime, initials, intervalLabel, sameDay } from '../lib/tasks.js';
+import { classify, fmtTime, fmtWhen, initials, intervalLabel, sameDay } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
-function TaskRow({ task, now, busy, onComplete }) {
-  const done = task.doneToday;
-  const upcoming = task.next && task.next > now && sameDay(task.next, now);
+const SECTIONS = [
+  { key: 'overdue', title: 'Overdue' },
+  { key: 'todo', title: 'To do' },
+  { key: 'completed', title: 'Completed' },
+];
+
+function TaskRow({ task, now, busy, onComplete, onUndo }) {
+  const done = task.section === 'completed';
 
   let when;
-  if (done) when = `Completed ${fmtTime(task.completed)}`;
-  else if (upcoming) when = task.skip ? 'Next reminder skipped' : `Reminder at ${fmtTime(task.next)}`;
-  else if (task.slot) when = `Due ${fmtTime(task.slot)}`;
+  if (done) when = `Completed ${sameDay(task.completed, now) ? fmtTime(task.completed) : fmtWhen(task.completed, now)}`;
+  else if (task.section === 'overdue') when = `Due ${sameDay(task.dueAt, now) ? fmtTime(task.dueAt) : fmtWhen(task.dueAt, now)}`;
+  else if (!task.dueAt) when = 'No reminder';
+  else when = task.skip ? `Reminder skipped · ${fmtTime(task.dueAt)}` : `Reminder at ${fmtTime(task.dueAt)}`;
 
   return (
-    <article className={`task${done ? ' completed' : ''}`}>
+    <article className={`task ${task.section}`}>
       <button
         className={`check${done ? ' done' : ''}`}
         role="checkbox"
         aria-checked={done}
-        aria-label={done ? `${task.name} is done` : `Mark ${task.name} complete`}
-        disabled={done || busy}
-        onClick={(e) => onComplete(task.id, e.currentTarget)}
+        aria-label={done ? `${task.name} is done. Undo` : `Mark ${task.name} complete`}
+        disabled={busy}
+        onClick={(e) => (done ? onUndo(task) : onComplete(task.id, e.currentTarget))}
       >
         {done && '✓'}
       </button>
       <div className="taskmain">
-        <p className="taskname">{task.name}</p>
+        <p className="taskname">
+          <Link className="plain-link" to={`/tasks/${task.id}`}>{task.name}</Link>
+        </p>
         <div className="meta">
-          {intervalLabel(task.reminder_interval)}
-          {when && ` · ${when}`}
+          {intervalLabel(task.reminder_interval)} · <span className="when">{when}</span>
         </div>
         {!task.tagLinked && !done && (
           <p className="hint">
@@ -70,12 +78,27 @@ export default function TodayPage() {
     load();
   }, [load]);
 
+  // Keep sections current while the page stays open: upcoming reminders turn
+  // overdue as their time passes, and everything resets at midnight. When the
+  // app comes back to the foreground, reload in case a tag was tapped meanwhile.
+  useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), 30_000);
+    const onVisible = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [load]);
+
   async function complete(id, checkboxEl) {
     setBusyId(id);
     setActionError(null);
     try {
       const event = await api(`/tasks/${id}/complete`, { method: 'POST' });
-      setRawTasks((ts) => ts.map((t) => (t.id === id ? { ...t, last_completed_at: event.completed_at } : t)));
+      setRawTasks((ts) =>
+        ts.map((t) => (t.id === id ? { ...t, last_completion_id: event.id, last_completed_at: event.completed_at } : t)),
+      );
       setNow(new Date());
       confettiFrom(checkboxEl);
     } catch (err) {
@@ -85,21 +108,46 @@ export default function TodayPage() {
     }
   }
 
-  const today = (rawTasks ?? [])
-    .map((t) => decorate(t, now))
-    .filter((t) => t.doneToday || (t.active && t.slot))
-    .sort((a, b) => (a.slot ?? a.completed) - (b.slot ?? b.completed));
+  async function undo(task) {
+    setBusyId(task.id);
+    setActionError(null);
+    try {
+      await api(`/tasks/${task.id}/completions/${task.last_completion_id}`, { method: 'DELETE' });
+      // Reload rather than clear last_completed_at: the task may have an earlier completion.
+      await load();
+    } catch (err) {
+      setActionError(`Couldn't undo that task: ${err.message}`);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const today = (rawTasks ?? []).map((t) => classify(t, now)).filter((t) => t.section);
+  const bySection = Object.fromEntries(
+    SECTIONS.map(({ key }) => [
+      key,
+      today
+        .filter((t) => t.section === key)
+        // Completed in the order they were done; otherwise by reminder time, with
+        // no-reminder tasks last.
+        .sort((a, b) => (key === 'completed' ? a.completed - b.completed : (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity))),
+    ]),
+  );
 
   const total = today.length;
-  const done = today.filter((t) => t.doneToday).length;
+  const done = bySection.completed.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
-  const filtered = today.filter((t) => (filter === 'todo' ? !t.doneToday : filter === 'done' ? t.doneToday : true));
 
   const filters = [
     { key: 'all', label: 'All', n: total },
     { key: 'todo', label: 'To do', n: total - done },
     { key: 'done', label: 'Completed', n: done },
   ];
+  const shown = SECTIONS.filter(
+    ({ key }) =>
+      bySection[key].length > 0 &&
+      (filter === 'all' || (filter === 'todo' ? key !== 'completed' : key === 'completed')),
+  );
 
   let list;
   if (loadError) {
@@ -115,10 +163,10 @@ export default function TodayPage() {
     list = (
       <div className="card">
         <strong>Nothing scheduled?</strong>
-        <p className="hint">Tasks with a reminder today will appear here. Add one to get started.</p>
+        <p className="hint">Tasks due today and tasks without a reminder appear here. Add one to get started.</p>
       </div>
     );
-  } else if (filtered.length === 0) {
+  } else if (shown.length === 0) {
     list = (
       <div className="card">
         <p className="hint" style={{ margin: 0 }}>
@@ -127,8 +175,13 @@ export default function TodayPage() {
       </div>
     );
   } else {
-    list = filtered.map((t) => (
-      <TaskRow key={t.id} task={t} now={now} busy={busyId === t.id} onComplete={complete} />
+    list = shown.map(({ key, title }) => (
+      <section key={key} aria-label={title}>
+        <p className={`section-title ${key}`}>{title} · {bySection[key].length}</p>
+        {bySection[key].map((t) => (
+          <TaskRow key={t.id} task={t} now={now} busy={busyId === t.id} onComplete={complete} onUndo={undo} />
+        ))}
+      </section>
     ));
   }
 

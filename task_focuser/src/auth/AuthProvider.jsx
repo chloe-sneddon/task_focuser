@@ -9,6 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/api.js';
+import { browserTimeZone } from '../lib/tasks.js';
 
 const AuthContext = createContext(null);
 
@@ -31,7 +32,14 @@ export function AuthProvider({ children }) {
     setStatus('loading');
     setError(null);
     try {
-      setProfile(await api('/me'));
+      let me = await api('/me');
+      // The reminder job works out "done today" in this timezone, so keep it
+      // in step with the device (e.g. after travelling).
+      const tz = browserTimeZone();
+      if (tz && me.timezone !== tz) {
+        me = await api('/me', { method: 'PATCH', body: { timezone: tz } }).catch(() => me);
+      }
+      setProfile(me);
       setStatus('ready');
     } catch (err) {
       setProfile(null);

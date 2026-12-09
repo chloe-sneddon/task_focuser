@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import ScanKeySetup from '../components/ScanKeySetup.jsx';
+import DateTimePicker from '../components/DateTimePicker.jsx';
+import { toLocalValue } from '../lib/tasks.js';
 
 const REPEATS = [
   { value: '', label: 'Does not repeat' },
@@ -11,36 +13,46 @@ const REPEATS = [
   { value: 'custom', label: 'Custom (every N days)' },
 ];
 
-// Default first reminder: the next whole hour, as a datetime-local value.
+// Default first reminder: the next whole hour.
 function nextHourLocal() {
   const d = new Date();
   d.setHours(d.getHours() + 1, 0, 0, 0);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  return toLocalValue(d);
 }
 
 export default function AddTaskPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState(() => ({ name: '', message: '', when: nextHourLocal(), repeat: '1 day', days: 2 }));
+  const [form, setForm] = useState(() => ({
+    name: '',
+    message: '',
+    remind: true,
+    when: nextHourLocal(),
+    repeat: '1 day',
+    days: 2,
+  }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const goToday = () => navigate('/');
+  // Once the task exists, finish on its details page. Replace the form in the
+  // history so Back doesn't return to an empty Add task form.
+  const goToTask = () => navigate(`/tasks/${created.id}`, { replace: true });
 
   async function onSubmit(e) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const interval = form.repeat === 'custom' ? `${Number(form.days)} days` : form.repeat || null;
+    // Without a reminder there's nothing to repeat either.
+    const interval = !form.remind ? null : form.repeat === 'custom' ? `${Number(form.days)} days` : form.repeat || null;
     try {
       const task = await api('/tasks', {
         method: 'POST',
         body: {
           name: form.name.trim(),
           message: form.message.trim() || null,
-          next_reminder_at: form.when ? new Date(form.when).toISOString() : null,
+          next_reminder_at: form.remind ? new Date(form.when).toISOString() : null,
           reminder_interval: interval,
         },
       });
@@ -56,15 +68,15 @@ export default function AddTaskPage() {
   if (created) {
     return (
       <main className="page">
-        <Link className="back" to="/">← Back to Today</Link>
+        <Link className="back" to={`/tasks/${created.id}`} replace>← View task</Link>
         <p className="eyebrow">Task added</p>
         <h1>Connect a tag</h1>
         <p className="muted">
           <strong>{created.name}</strong> is on your list. To complete it with a tap, set up an NFC tag with
           its scan key now, or skip this and connect one later.
         </p>
-        <ScanKeySetup taskName={created.name} scanKey={created.scan_key} onDone={goToday} />
-        <button className="btn text" onClick={goToday}>Skip for now</button>
+        <ScanKeySetup taskName={created.name} scanKey={created.scan_key} onDone={goToTask} />
+        <button className="btn text" onClick={goToTask}>Skip for now</button>
       </main>
     );
   }
@@ -87,26 +99,46 @@ export default function AddTaskPage() {
           <textarea className="input" value={form.message} onChange={set('message')} placeholder="Living room + kitchen" />
           <p className="hint">Shown with the reminder notification.</p>
         </label>
-        <label className="field">
-          <span>First reminder</span>
-          <input className="input" type="datetime-local" value={form.when} onChange={set('when')} />
-          <p className="hint">Leave blank if this task has no reminder.</p>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={form.remind}
+            onChange={(e) => setForm({ ...form, remind: e.target.checked })}
+          />
+          <span>
+            <strong>Add a reminder</strong>
+            <small>
+              {form.remind
+                ? 'Get a phone notification if it isn’t done yet.'
+                : 'No reminder: it stays on Today’s To do list until you check it off.'}
+            </small>
+          </span>
         </label>
-        <label className="field">
-          <span>Repeat</span>
-          <select className="input" value={form.repeat} onChange={set('repeat')}>
-            {REPEATS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
-        </label>
-        {form.repeat === 'custom' && (
-          <label className="field">
-            <span>Custom interval</span>
-            <span className="inline-input">
-              Every
-              <input className="input" type="number" min="1" inputMode="numeric" required value={form.days} onChange={set('days')} />
-              days
-            </span>
-          </label>
+        {form.remind && (
+          <>
+            {/* A div, not a label: a label would forward clicks inside the picker's
+                sheet (e.g. on its backdrop) to the field button and reopen it. */}
+            <div className="field" role="group" aria-labelledby="first-reminder-label">
+              <span id="first-reminder-label">First reminder</span>
+              <DateTimePicker value={form.when} onChange={(when) => setForm((f) => ({ ...f, when }))} />
+            </div>
+            <label className="field">
+              <span>Repeat</span>
+              <select className="input" value={form.repeat} onChange={set('repeat')}>
+                {REPEATS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+              </select>
+            </label>
+            {form.repeat === 'custom' && (
+              <label className="field">
+                <span>Custom interval</span>
+                <span className="inline-input">
+                  Every
+                  <input className="input" type="number" min="1" inputMode="numeric" required value={form.days} onChange={set('days')} />
+                  days
+                </span>
+              </label>
+            )}
+          </>
         )}
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add task'}</button>

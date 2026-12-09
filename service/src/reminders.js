@@ -1,9 +1,13 @@
 import { pool } from './db.js';
-import { sendNotification } from './notify.js';
+import { appLink, sendNotification } from './notify.js';
 
-// A task counts as "done" for a reminder if it has a completion event in that
-// reminder's window: after the previous reminder time (or task creation, for the
-// first/one-off reminder) and no later than this reminder time.
+// A task counts as "done" for a reminder if:
+//   * repeating task: it was completed on the reminder's day, or on a day with
+//     no reminder since the previous one (last_reminder_at). Days are calendar
+//     days in the user's timezone. So a completion counts for that day's
+//     reminder, or for the next one if that day has none; a late completion
+//     after yesterday's reminder doesn't silence today's.
+//   * one-off task: it has ever been completed
 //
 // Each run:
 //   1. Lock every active task whose next_reminder_at has passed.
@@ -15,8 +19,16 @@ const DUE_TASKS_SQL = `
          exists (
            select 1 from completion_events e
            where e.task_id = t.id
-             and e.completed_at > coalesce(t.next_reminder_at - t.reminder_interval, t.created_at)
-             and e.completed_at <= t.next_reminder_at
+             and (
+               t.reminder_interval is null
+               or (
+                 (e.completed_at at time zone u.timezone)::date <= (t.next_reminder_at at time zone u.timezone)::date
+                 and (
+                   t.last_reminder_at is null
+                   or (e.completed_at at time zone u.timezone)::date > (t.last_reminder_at at time zone u.timezone)::date
+                 )
+               )
+             )
          ) as done
   from tasks t
   join users u on u.id = t.user_id
@@ -24,15 +36,32 @@ const DUE_TASKS_SQL = `
   order by t.next_reminder_at
   for update of t skip locked`;
 
+// The first reminder slot after now(), stepping from a past next_reminder_at by
+// whole intervals (NULL for one-off tasks). Also used when a paused task resumes.
+// Usable in any UPDATE of tasks.
+//
+// The stepping happens on the user's local wall-clock time, so a daily 6 PM
+// reminder stays at 6 PM across daylight-saving changes instead of drifting an
+// hour (adding '1 day' to a timestamptz in a UTC session adds exactly 24 hours).
+const TZ = '(select u.timezone from users u where u.id = tasks.user_id)';
+export const NEXT_FUTURE_SLOT_SQL = `
+  case
+    when reminder_interval is null then null
+    else (
+      (next_reminder_at at time zone ${TZ}) + reminder_interval * (
+        floor(
+          extract(epoch from ((now() at time zone ${TZ}) - (next_reminder_at at time zone ${TZ})))
+          / extract(epoch from reminder_interval)
+        ) + 1
+      )
+    ) at time zone ${TZ}
+  end`;
+
 const ADVANCE_SQL = `
   update tasks set
     skip = false,
-    next_reminder_at = case
-      when reminder_interval is null then null
-      else next_reminder_at + reminder_interval * (
-        floor(extract(epoch from (now() - next_reminder_at)) / extract(epoch from reminder_interval)) + 1
-      )
-    end
+    last_reminder_at = next_reminder_at,
+    next_reminder_at = ${NEXT_FUTURE_SLOT_SQL}
   where id = any($1)`;
 
 export async function checkReminders() {
@@ -55,6 +84,7 @@ export async function checkReminders() {
             topic: task.ntfy_topic,
             title: `Reminder: ${task.name}`,
             message: task.message || `"${task.name}" hasn't been done yet.`,
+            click: appLink(`/tasks/${task.id}`), // tapping it opens the task's details page
           });
           summary.notified++;
         } catch (err) {

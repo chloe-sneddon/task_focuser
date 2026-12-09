@@ -2,6 +2,9 @@ import express from 'express';
 import { query } from './db.js';
 import { requireToken, requireUser } from './auth.js';
 import { hashScanKey, looksLikeScanKey, newScanKey } from './scanKeys.js';
+import { NEXT_FUTURE_SLOT_SQL } from './reminders.js';
+import { appLink, ntfyBaseUrl, sendNotification } from './notify.js';
+import { randomBytes } from 'node:crypto';
 
 export const app = express();
 app.use(express.json());
@@ -60,24 +63,43 @@ app.post('/scan', async (req, res) => {
 // calls POST /me to create the matching users row.
 
 // is_admin is read-only here: set it in the Supabase SQL editor (see db/migrations/001_init.sql).
-const PROFILE_FIELDS = ['first_name', 'last_name', 'username', 'ntfy_topic'];
-const PROFILE_COLUMNS = 'id, first_name, last_name, username, email, ntfy_topic, is_admin, created_at';
+//
+// The ntfy topic works like a password: anyone who knows it can read the user's
+// reminders on ntfy.sh. So the server generates it (POST /me/ntfy-topic), returns
+// it once for the user to copy into the ntfy app, and profile responses only say
+// whether one is set (has_ntfy_topic).
+const PROFILE_FIELDS = ['first_name', 'last_name', 'username', 'timezone'];
+const PROFILE_COLUMNS =
+  'id, first_name, last_name, username, email, ntfy_topic is not null as has_ntfy_topic, timezone, is_admin, created_at';
+
+// timezone must be an IANA name, e.g. 'America/Denver'.
+function isTimeZone(tz) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return typeof tz === 'string';
+  } catch {
+    return false;
+  }
+}
+const badTimeZone = (res) => res.status(400).json({ error: 'timezone must be an IANA name like America/Denver' });
 
 app.get('/me', requireUser, (req, res) => {
-  const { id, first_name, last_name, username, email, ntfy_topic, is_admin, created_at } = req.user;
-  res.json({ id, first_name, last_name, username, email, ntfy_topic, is_admin, created_at });
+  const { id, first_name, last_name, username, email, ntfy_topic, timezone, is_admin, created_at } = req.user;
+  const has_ntfy_topic = ntfy_topic != null;
+  res.json({ id, first_name, last_name, username, email, has_ntfy_topic, timezone, is_admin, created_at });
 });
 
 app.post('/me', requireToken, async (req, res) => {
-  const { first_name, last_name, username, ntfy_topic } = req.body ?? {};
+  const { first_name, last_name, username, timezone } = req.body ?? {};
   if (!first_name || !last_name || !username) {
     return res.status(400).json({ error: 'first_name, last_name and username are required' });
   }
+  if (timezone !== undefined && !isTimeZone(timezone)) return badTimeZone(res);
   const { rows } = await query(
-    `insert into users (auth_id, email, first_name, last_name, username, ntfy_topic)
-     values ($1, $2, $3, $4, $5, $6)
+    `insert into users (auth_id, email, first_name, last_name, username, timezone)
+     values ($1, $2, $3, $4, $5, coalesce($6, 'UTC'))
      returning ${PROFILE_COLUMNS}`,
-    [req.auth.id, req.auth.email, first_name, last_name, username, ntfy_topic ?? null],
+    [req.auth.id, req.auth.email, first_name, last_name, username, timezone ?? null],
   );
   res.status(201).json(rows[0]);
 });
@@ -86,12 +108,41 @@ app.patch('/me', requireUser, async (req, res) => {
   const body = req.body ?? {};
   const fields = PROFILE_FIELDS.filter((f) => body[f] !== undefined);
   if (!fields.length) return res.status(400).json({ error: `no updatable fields (${PROFILE_FIELDS.join(', ')})` });
+  if (body.timezone !== undefined && !isTimeZone(body.timezone)) return badTimeZone(res);
   const sets = fields.map((f, i) => `${f} = $${i + 1}`);
   const { rows } = await query(
     `update users set ${sets.join(', ')} where id = $${fields.length + 1} returning ${PROFILE_COLUMNS}`,
     [...fields.map((f) => body[f]), req.user.id],
   );
   res.json(rows[0]);
+});
+
+// Make a new random ntfy topic for the user. The only time it's returned: the
+// app shows it once so the user can subscribe to it in the ntfy app. Any old
+// topic stops getting reminders.
+app.post('/me/ntfy-topic', requireUser, async (req, res) => {
+  const topic = `tf-${randomBytes(18).toString('base64url')}`; // letters, digits, - and _: valid for ntfy
+  const { rows } = await query(`update users set ntfy_topic = $1 where id = $2 returning ${PROFILE_COLUMNS}`, [
+    topic,
+    req.user.id,
+  ]);
+  res.status(201).json({ ntfy_topic: topic, ntfy_server: ntfyBaseUrl(), profile: rows[0] });
+});
+
+// Send a test notification, so the user can check their phone is set up.
+app.post('/me/test-notification', requireUser, async (req, res) => {
+  if (!req.user.ntfy_topic) return res.status(400).json({ error: 'no notification topic set up' });
+  try {
+    await sendNotification({
+      topic: req.user.ntfy_topic,
+      title: 'Task Focuser',
+      message: 'Phone reminders are working. You’ll get a notification like this when a task is due.',
+      click: appLink('/account'),
+    });
+  } catch (err) {
+    return res.status(502).json({ error: 'could not send the notification', detail: err.message });
+  }
+  res.status(204).end();
 });
 
 // ---- Tasks (logged-in user's own tasks only) ----
@@ -102,9 +153,14 @@ app.use('/tasks', tasks);
 
 tasks.get('/', async (req, res) => {
   const { rows } = await query(
-    `select t.*,
-            (select max(completed_at) from completion_events e where e.task_id = t.id) as last_completed_at
+    `select t.*, lc.id as last_completion_id, lc.completed_at as last_completed_at
      from tasks t
+     left join lateral (
+       select e.id, e.completed_at from completion_events e
+       where e.task_id = t.id
+       order by e.completed_at desc, e.id desc
+       limit 1
+     ) lc on true
      where t.user_id = $1
      order by t.id`,
     [req.user.id],
@@ -148,6 +204,19 @@ tasks.patch('/:id', async (req, res) => {
     [...fields.map((f) => body[f]), req.params.id, req.user.id],
   );
   if (!rows.length) return res.status(404).json({ error: 'task not found' });
+
+  // active = false pauses reminders. When a task resumes, a reminder that came due
+  // while it was paused would fire right away, so move it on to its next future slot
+  // instead (a missed one-off reminder is dropped).
+  if (body.active === true && body.next_reminder_at === undefined) {
+    const resumed = await query(
+      `update tasks set next_reminder_at = ${NEXT_FUTURE_SLOT_SQL}
+       where id = $1 and next_reminder_at <= now()
+       returning *`,
+      [rows[0].id],
+    );
+    if (resumed.rows.length) return res.json(publicTask(resumed.rows[0]));
+  }
   res.json(publicTask(rows[0]));
 });
 
@@ -178,6 +247,20 @@ tasks.post('/:id/complete', async (req, res) => {
   );
   if (!rows.length) return res.status(404).json({ error: 'task not found' });
   res.status(201).json(rows[0]);
+});
+
+// Undo a completion (manual or NFC) by deleting its event. "Done" is always
+// worked out from completion_events, so the task reads as not done again
+// unless it has another completion in the same period.
+tasks.delete('/:id/completions/:eventId', async (req, res) => {
+  const { rowCount } = await query(
+    `delete from completion_events e
+     using tasks t
+     where e.id = $1 and e.task_id = $2 and t.id = e.task_id and t.user_id = $3`,
+    [req.params.eventId, req.params.id, req.user.id],
+  );
+  if (!rowCount) return res.status(404).json({ error: 'completion not found' });
+  res.status(204).end();
 });
 
 // ---- Errors ----

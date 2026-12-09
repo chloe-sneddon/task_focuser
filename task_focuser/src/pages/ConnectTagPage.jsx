@@ -18,9 +18,8 @@ export default function ConnectTagPage() {
   useEffect(() => {
     api('/tasks').then(
       (rows) => {
-        const active = rows.filter((t) => t.active);
-        setTasks(active);
-        setTaskId((id) => (active.some((t) => String(t.id) === id) ? id : String(active[0]?.id ?? '')));
+        setTasks(rows);
+        setTaskId((id) => (rows.some((t) => String(t.id) === id) ? id : String(rows[0]?.id ?? '')));
       },
       (err) => setLoadError(err.message),
     );
@@ -61,7 +60,9 @@ export default function ConnectTagPage() {
         <label className="field">
           <span>Task</span>
           <select className="input" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-            {tasks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {tasks.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}{t.active ? '' : ' (paused)'}</option>
+            ))}
           </select>
         </label>
         <div className="card">Creating a new scan key disables any older key for this task.</div>
