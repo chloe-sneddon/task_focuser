@@ -6,6 +6,25 @@ import { hashScanKey, looksLikeScanKey, newScanKey } from './scanKeys.js';
 export const app = express();
 app.use(express.json());
 
+// CORS: lets the web app call the API from the browser. CORS_ORIGIN lists the
+// allowed origins, comma-separated (e.g. http://localhost:5173). Leave CORS off
+// in the Lambda Function URL settings, or responses get duplicate headers.
+const corsOrigins = (process.env.CORS_ORIGIN ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+app.use((req, res, next) => {
+  res.vary('Origin');
+  const origin = req.get('origin');
+  if (origin && corsOrigins.includes(origin)) {
+    res.set({
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      'Access-Control-Max-Age': '600',
+    });
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 const TASK_FIELDS = ['name', 'next_reminder_at', 'reminder_interval', 'message', 'active', 'skip'];
 
 // Task rows as sent to the client: never include the scan key hash.
