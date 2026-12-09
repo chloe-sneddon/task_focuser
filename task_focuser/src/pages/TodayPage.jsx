@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
+import { confettiFrom } from '../lib/confetti.js';
 import { decorate, fmtTime, initials, intervalLabel, sameDay } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
@@ -24,7 +25,7 @@ function TaskRow({ task, now, busy, onComplete }) {
         aria-checked={done}
         aria-label={done ? `${task.name} is done` : `Mark ${task.name} complete`}
         disabled={done || busy}
-        onClick={() => onComplete(task.id)}
+        onClick={(e) => onComplete(task.id, e.currentTarget)}
       >
         {done && '✓'}
       </button>
@@ -69,13 +70,14 @@ export default function TodayPage() {
     load();
   }, [load]);
 
-  async function complete(id) {
+  async function complete(id, checkboxEl) {
     setBusyId(id);
     setActionError(null);
     try {
       const event = await api(`/tasks/${id}/complete`, { method: 'POST' });
       setRawTasks((ts) => ts.map((t) => (t.id === id ? { ...t, last_completed_at: event.completed_at } : t)));
       setNow(new Date());
+      confettiFrom(checkboxEl);
     } catch (err) {
       setActionError(`Couldn't complete that task: ${err.message}`);
     } finally {
