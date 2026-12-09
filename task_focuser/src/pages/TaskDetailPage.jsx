@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { confettiFrom } from '../lib/confetti.js';
+import { playClick } from '../lib/clickSound.js';
 import { classify, fmtWhen, intervalLabel, sameDay } from '../lib/tasks.js';
 
 export default function TaskDetailPage() {
@@ -54,6 +55,7 @@ export default function TaskDetailPage() {
     run(() => api(`/tasks/${id}`, { method: 'PATCH', body: { active } }), `Couldn't ${active ? 'resume' : 'pause'} reminders`);
 
   async function complete() {
+    playClick();
     const el = completeButton.current;
     if (await run(() => api(`/tasks/${id}/complete`, { method: 'POST' }), "Couldn't complete the task")) confettiFrom(el);
   }

@@ -1,8 +1,10 @@
-// Profile summary, phone reminder (ntfy) setup, and sign out.
+// Profile summary, night mode and accent colour, phone reminder (ntfy) setup, and sign out.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
+import { ACCENTS, savedAccent, setAccent } from '../lib/accent.js';
+import { THEMES, savedTheme, setTheme } from '../lib/theme.js';
 import { initials } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
@@ -87,6 +89,63 @@ function NtfySetup({ topic, server, onDone }) {
       {test && test !== 'sending' && test !== 'sent' && <div className="error" role="alert">{test}</div>}
       <button className="btn" onClick={onDone}>Done</button>
     </section>
+  );
+}
+
+// Auto (follow the phone), Light or Night.
+function ThemePicker() {
+  const [current, setCurrent] = useState(savedTheme);
+
+  function pick(id) {
+    setTheme(id);
+    setCurrent(id);
+  }
+
+  return (
+    <div className="card theme-row">
+      <strong style={{ fontSize: 14 }}>Night mode</strong>
+      <div className="segmented" role="group" aria-label="Night mode">
+        {THEMES.map((t) => (
+          <button key={t.id} type="button" aria-pressed={t.id === current} onClick={() => pick(t.id)}>
+            {t.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// A row of swatches; picking one recolours the whole app straight away.
+function AccentPicker() {
+  const [current, setCurrent] = useState(savedAccent);
+  const name = ACCENTS.find((a) => a.id === current)?.name;
+
+  function pick(id) {
+    setAccent(id);
+    setCurrent(id);
+  }
+
+  return (
+    <div className="card">
+      <strong style={{ fontSize: 14 }}>Accent colour</strong>{' '}
+      <span className="tag">{name}</span>
+      <div className="swatches" role="radiogroup" aria-label="Accent colour">
+        {ACCENTS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="radio"
+            aria-checked={a.id === current}
+            aria-label={a.name}
+            title={a.name}
+            className="swatch"
+            style={{ '--swatch': a.accent, '--swatch-mid': a.mid }}
+            onClick={() => pick(a.id)}
+          />
+        ))}
+      </div>
+      <p className="hint" style={{ marginBottom: 0 }}>Saved on this device.</p>
+    </div>
   );
 }
 
@@ -178,6 +237,10 @@ export default function AccountPage() {
           </div>
         </div>
       </div>
+
+      <h2>Look</h2>
+      <ThemePicker />
+      <AccentPicker />
 
       <h2>Phone reminders</h2>
       <PhoneReminders />

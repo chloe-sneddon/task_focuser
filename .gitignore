@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 *.zip
 chloe_notes/
+# SAM build output
+infra/.aws-sam/

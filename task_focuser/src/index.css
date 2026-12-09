@@ -2,21 +2,88 @@
    column at most 430px wide; on bigger screens it sits centered. */
 :root {
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #18251d;
-  background: #eef1eb;
+  color: var(--ink-strong);
+  background: var(--bg-a);
   font-synthesis: none;
   font-optical-sizing: auto;
   /* Native controls (date/time pickers, checkboxes, selects) use this for their
      highlights instead of the browser's default blue. */
-  accent-color: #316d4c;
+  accent-color: var(--accent);
   color-scheme: light;
-  --green: #316d4c;
-  --green-mid: #4c9365;
-  --green-soft: #edf3ed;
+  /* The accent colour: the user can change --accent and --accent-mid from the
+     Account page (see src/lib/accent.js). Everything else is mixed from them. */
+  --accent: #316d4c;
+  --accent-mid: #4c9365;
+  --accent-text: var(--accent); /* the accent as text or a line on the page */
+  --mix: white; /* what the accent tints are mixed into */
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, var(--mix));
+  --accent-tint: color-mix(in srgb, var(--accent) 12%, var(--mix));
+  --accent-ring: color-mix(in srgb, var(--accent-mid) 33%, transparent);
+  /* Light theme. Night mode overrides these below. */
+  --bg-a: #f2f3ef;
+  --bg-b: #f6f4ed;
+  --page: #fbfcf9;
+  --surface: #fff;
+  --card: #f1f5f1;
+  --card-line: #e8ede7;
+  --ink-strong: #18251d;
   --ink: #27372d;
+  --ink-2: #3d4c42;
   --muted: #728077;
+  --faint: #8a968d;
+  --disabled: #c3cbc5;
   --line: #e6ebe5;
+  --field-line: #dce3dc;
+  --box-line: #bbc7bd;
+  --track: #e9eee8;
+  --paused: #f7f8f6;
+  --danger: #a3483c;
+  --danger-bg: #fff5f1;
+  --danger-line: #f0d8d1;
+  --warn: #a76d2e;
+  --warn-line: #f1e4d2;
+  --shadow-sm: #1b34220a;
+  --shadow-page: #1d342114;
+  --shadow-lg: #1d342126;
+  --backdrop: rgb(24 37 29 / 0.35);
   --page-width: min(430px, 100%);
+}
+
+/* Night mode: set on <html> by src/lib/theme.js. Surfaces carry a faint tint
+   of the accent so each colour keeps its own vibe in the dark. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --accent-text: color-mix(in srgb, var(--accent-mid) 55%, white);
+  --mix: var(--surface);
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, var(--mix));
+  --accent-tint: color-mix(in srgb, var(--accent) 30%, var(--mix));
+  --accent-ring: color-mix(in srgb, var(--accent-mid) 50%, transparent);
+  --bg-a: color-mix(in srgb, var(--accent) 6%, #0c0f0e);
+  --bg-b: #0e100f;
+  --page: color-mix(in srgb, var(--accent) 5%, #131615);
+  --surface: color-mix(in srgb, var(--accent) 7%, #1b1f1d);
+  --card: color-mix(in srgb, var(--accent) 6%, #181c1a);
+  --card-line: #2a302d;
+  --ink-strong: #eef2ef;
+  --ink: #e2e8e4;
+  --ink-2: #c3ccc6;
+  --muted: #98a49d;
+  --faint: #7a857f;
+  --disabled: #454d49;
+  --line: #2a302d;
+  --field-line: #343b37;
+  --box-line: #4e5852;
+  --track: #272d2a;
+  --paused: #171a19;
+  --danger: #f0998b;
+  --danger-bg: #2c1b18;
+  --danger-line: #4a2b25;
+  --warn: #e3ab6a;
+  --warn-line: #4a3b26;
+  --shadow-sm: #00000033;
+  --shadow-page: #00000066;
+  --shadow-lg: #00000080;
+  --backdrop: rgb(0 0 0 / 0.55);
 }
 
 * {
@@ -26,7 +93,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(135deg, #edf1eb, #f6f4ed);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--bg-a)), var(--bg-b));
 }
 
 button {
@@ -38,9 +105,9 @@ button:disabled {
   opacity: 0.6;
 }
 
-/* Keyboard focus ring in the app's green instead of the browser's blue. */
+/* Keyboard focus ring in the accent colour instead of the browser's blue. */
 :focus-visible {
-  outline: 2px solid var(--green-mid);
+  outline: 2px solid var(--accent-mid);
   outline-offset: 2px;
 }
 
@@ -52,10 +119,10 @@ a {
   width: var(--page-width);
   min-height: 100svh;
   margin: 0 auto;
-  background: #fbfcf9;
+  background: var(--page);
   padding: calc(20px + env(safe-area-inset-top)) 24px 40px;
   position: relative;
-  box-shadow: 0 0 60px #1d342114;
+  box-shadow: 0 0 60px var(--shadow-page);
 }
 
 /* Pages with the bottom nav and the floating Add button need room for them. */
@@ -69,14 +136,14 @@ a {
 
 .brand {
   font: 800 15px/1 'Manrope', sans-serif;
-  color: #2f6847;
+  color: var(--accent-text);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .eyebrow {
-  color: #698072;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 10px;
@@ -124,7 +191,7 @@ h2 {
   font-size: 12px;
   font-weight: 700;
   margin: 0 0 8px;
-  color: #34453a;
+  color: var(--ink-2);
 }
 
 .field .optional {
@@ -135,19 +202,19 @@ h2 {
   display: block;
   width: 100%;
   padding: 13px 14px;
-  border: 1px solid #dce3dc;
+  border: 1px solid var(--field-line);
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font: 16px 'DM Sans', sans-serif; /* 16px+ keeps iOS from zooming in on focus */
   min-height: 46px;
-  box-shadow: 0 1px 2px #1b34220a;
+  box-shadow: 0 1px 2px var(--shadow-sm);
   appearance: none;
 }
 
 .input:focus {
-  outline: 2px solid #4c936555;
-  border-color: var(--green-mid);
+  outline: 2px solid var(--accent-ring);
+  border-color: var(--accent-mid);
 }
 
 textarea.input {
@@ -162,11 +229,11 @@ textarea.input {
   align-items: flex-start;
   padding: 14px;
   margin: 18px 0;
-  border: 1px solid #dce3dc;
+  border: 1px solid var(--field-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
-  box-shadow: 0 1px 2px #1b34220a;
+  box-shadow: 0 1px 2px var(--shadow-sm);
 }
 
 .check-row input {
@@ -177,15 +244,15 @@ textarea.input {
   width: 22px;
   height: 22px;
   margin: 0;
-  border: 1.5px solid #bbc7bd;
+  border: 1.5px solid var(--box-line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
 .check-row input:checked {
-  background: var(--green-mid);
-  border-color: var(--green-mid);
+  background: var(--accent-mid);
+  border-color: var(--accent-mid);
 }
 
 .check-row input:checked::after {
@@ -196,7 +263,7 @@ textarea.input {
 }
 
 .check-row input:focus-visible {
-  outline: 2px solid #4c936555;
+  outline: 2px solid var(--accent-ring);
   outline-offset: 2px;
 }
 
@@ -211,11 +278,11 @@ textarea.input {
   margin-top: 3px;
   font-size: 11px;
   line-height: 1.5;
-  color: #78857b;
+  color: var(--muted);
 }
 
 select.input {
-  background-image: linear-gradient(45deg, transparent 50%, #78857b 50%), linear-gradient(135deg, #78857b 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
@@ -237,7 +304,7 @@ select.input {
 .hint {
   font-size: 11px;
   line-height: 1.5;
-  color: #78857b;
+  color: var(--muted);
   margin: 7px 0 0;
 }
 
@@ -251,23 +318,23 @@ select.input {
   padding: 12px 15px;
   border: 0;
   border-radius: 12px;
-  background: var(--green);
+  background: var(--accent);
   color: #fff;
   font: 700 14px 'DM Sans', sans-serif;
   margin: 14px 0;
-  box-shadow: 0 5px 12px #316d4c21;
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--accent) 13%, transparent);
   text-decoration: none;
 }
 
 .btn.light {
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   box-shadow: none;
 }
 
 .btn.text {
   background: transparent;
-  color: var(--green);
+  color: var(--accent-text);
   box-shadow: none;
 }
 
@@ -276,16 +343,16 @@ select.input {
   background: none;
   padding: 0;
   font: inherit;
-  color: var(--green);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
 .error {
   padding: 12px 13px;
-  border: 1px solid #f0d8d1;
+  border: 1px solid var(--danger-line);
   border-radius: 11px;
-  background: #fff5f1;
-  color: #a3483c;
+  background: var(--danger-bg);
+  color: var(--danger);
   font-size: 12px;
   line-height: 1.5;
   margin: 14px 0;
@@ -306,8 +373,8 @@ select.input {
   width: 40px;
   height: 40px;
   flex: none;
-  background: #e7efe7;
-  color: var(--green);
+  background: var(--accent-tint);
+  color: var(--accent-text);
   font: 700 13px 'DM Sans', sans-serif;
   text-decoration: none;
 }
@@ -315,7 +382,7 @@ select.input {
 .progress {
   height: 8px;
   border-radius: 9px;
-  background: #e7ece6;
+  background: var(--track);
   margin: 12px 0 19px;
   overflow: hidden;
 }
@@ -323,7 +390,7 @@ select.input {
 .progress i {
   display: block;
   height: 100%;
-  background: var(--green-mid);
+  background: var(--accent-mid);
   border-radius: 9px;
   transition: width 0.2s;
 }
@@ -337,18 +404,18 @@ select.input {
 
 .chip {
   padding: 8px 10px;
-  border: 1px solid #e1e6e0;
+  border: 1px solid var(--line);
   border-radius: 20px;
-  background: #fff;
-  color: #65736a;
+  background: var(--surface);
+  color: var(--muted);
   font: 11px 'DM Sans', sans-serif;
   white-space: nowrap;
 }
 
 .chip.active {
-  background: #eaf2ea;
-  color: var(--green);
-  border-color: #d5e5d7;
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--mix));
 }
 
 .task {
@@ -356,20 +423,20 @@ select.input {
   gap: 11px;
   align-items: flex-start;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   border-radius: 13px;
   padding: 14px 12px;
   margin: 9px 0;
-  box-shadow: 0 2px 5px #1b342208;
+  box-shadow: 0 2px 5px var(--shadow-sm);
 }
 
 .check {
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1.5px solid #bbc7bd;
+  border: 1.5px solid var(--box-line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   flex: none;
   color: #fff;
   font-size: 14px;
@@ -377,16 +444,16 @@ select.input {
 }
 
 .check:not(:disabled):hover {
-  border-color: var(--green-mid);
+  border-color: var(--accent-mid);
 }
 
 .check.done {
-  background: var(--green-mid);
-  border-color: var(--green-mid);
+  background: var(--accent-mid);
+  border-color: var(--accent-mid);
 }
 
 .check.done:not(:disabled):hover {
-  background: #3f7f56;
+  background: color-mix(in srgb, var(--accent-mid) 85%, black);
 }
 
 .taskmain {
@@ -403,13 +470,13 @@ select.input {
 }
 
 .task.completed .taskname {
-  color: #8f9a92;
+  color: var(--faint);
   text-decoration: line-through;
 }
 
 .meta {
   font-size: 11px;
-  color: #78847b;
+  color: var(--muted);
   line-height: 1.45;
 }
 
@@ -420,8 +487,8 @@ select.input {
 .tag {
   font-size: 9px;
   border-radius: 20px;
-  background: #edf4ee;
-  color: #397154;
+  background: var(--accent-soft);
+  color: var(--accent-text);
   padding: 5px 7px;
   white-space: nowrap;
 }
@@ -434,13 +501,13 @@ select.input {
   width: calc(var(--page-width) - 48px);
   border-radius: 13px;
   padding: 14px;
-  background: var(--green);
+  background: var(--accent);
   color: #fff;
   text-align: center;
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;
-  box-shadow: 0 5px 18px #233b2b30;
+  box-shadow: 0 5px 18px var(--shadow-lg);
 }
 
 .nav {
@@ -451,35 +518,35 @@ select.input {
   width: var(--page-width);
   display: flex;
   justify-content: space-around;
-  background: #fff;
-  border-top: 1px solid #e7ebe6;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
   padding: 13px 13px calc(13px + env(safe-area-inset-bottom));
   font-size: 11px;
   z-index: 1;
 }
 
 .nav a {
-  color: #78827b;
+  color: var(--muted);
   text-decoration: none;
   padding: 4px 16px;
 }
 
 .nav a.active {
-  color: var(--green);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
 /* Sub-pages */
 .back {
-  color: #397154;
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .card {
-  background: #f1f5f1;
-  border: 1px solid #e8ede7;
+  background: var(--card);
+  border: 1px solid var(--card-line);
   border-radius: 13px;
   padding: 14px;
   margin: 15px 0;
@@ -497,7 +564,7 @@ select.input {
   margin: 13px 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #46534a;
+  color: var(--ink-2);
 }
 
 .step code {
@@ -512,8 +579,8 @@ select.input {
   display: grid;
   place-items: center;
   flex: none;
-  background: #e3eee5;
-  color: var(--green);
+  background: var(--accent-tint);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -522,8 +589,8 @@ select.input {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  background: #fff;
-  border: 1px dashed #aebdaf;
+  background: var(--surface);
+  border: 1px dashed var(--box-line);
   border-radius: 10px;
   padding: 13px;
   font: 11px monospace;
@@ -536,13 +603,13 @@ select.input {
 
 .rule {
   border: 0;
-  border-top: 1px solid #e7ebe6;
+  border-top: 1px solid var(--line);
   margin: 24px 0;
 }
 
 /* Tasks list and task details */
 .section-title {
-  color: #698072;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 10px;
@@ -556,20 +623,20 @@ a.task {
 }
 
 .task.paused {
-  background: #f7f8f6;
+  background: var(--paused);
 }
 
 .task.paused .taskname {
-  color: #7d887f;
+  color: var(--faint);
 }
 
 .tag.muted-tag {
-  background: #eff1ee;
-  color: #78847b;
+  background: var(--track);
+  color: var(--muted);
 }
 
 .chevron {
-  color: #a8b3aa;
+  color: var(--faint);
   align-self: center;
 }
 
@@ -582,7 +649,7 @@ a.task {
   justify-content: space-between;
   gap: 16px;
   padding: 11px 0;
-  border-bottom: 1px solid #edf0ec;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
 
@@ -598,8 +665,8 @@ a.task {
 }
 
 .btn.danger {
-  background: #fff5f1;
-  color: #a3483c;
+  background: var(--danger-bg);
+  color: var(--danger);
   box-shadow: none;
 }
 
@@ -616,11 +683,11 @@ a.task {
 /* Today sections */
 .section-title.overdue,
 .task.overdue .when {
-  color: #a76d2e;
+  color: var(--warn);
 }
 
 .task.overdue {
-  border-color: #f1e4d2;
+  border-color: var(--warn-line);
 }
 
 /* Date and time picker (components/DateTimePicker.jsx) */
@@ -636,7 +703,7 @@ a.task {
 .date-field svg {
   flex: none;
   fill: none;
-  stroke: var(--green);
+  stroke: var(--accent-text);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -650,13 +717,13 @@ a.task {
   padding: 0;
   border: 0;
   border-radius: 22px 22px 0 0;
-  background: #fbfcf9;
+  background: var(--page);
   color: var(--ink);
-  box-shadow: 0 -10px 40px #1d342126;
+  box-shadow: 0 -10px 40px var(--shadow-lg);
 }
 
 .picker-sheet::backdrop {
-  background: rgb(24 37 29 / 0.35);
+  background: var(--backdrop);
 }
 
 .picker-body {
@@ -680,8 +747,8 @@ a.task {
   height: 38px;
   border: 0;
   border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-size: 22px;
   line-height: 1;
 }
@@ -696,7 +763,7 @@ a.task {
 .picker-weekday {
   font-size: 10px;
   font-weight: 700;
-  color: #8a968d;
+  color: var(--faint);
   padding: 4px 0;
 }
 
@@ -711,23 +778,23 @@ a.task {
 }
 
 .picker-day:not(:disabled):hover {
-  background: var(--green-soft);
+  background: var(--accent-soft);
 }
 
 .picker-day.today {
-  border-color: #9cc5a8;
-  color: var(--green);
+  border-color: color-mix(in srgb, var(--accent-mid) 50%, var(--mix));
+  color: var(--accent-text);
 }
 
 .picker-day.selected,
 .picker-day.selected:hover {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--accent);
+  border-color: var(--accent-text);
   color: #fff;
 }
 
 .picker-day:disabled {
-  color: #c3cbc5;
+  color: var(--disabled);
   opacity: 1;
 }
 
@@ -742,9 +809,9 @@ a.task {
 .stepper {
   display: flex;
   align-items: center;
-  border: 1px solid #dce3dc;
+  border: 1px solid var(--field-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -753,12 +820,12 @@ a.task {
   height: 42px;
   border: 0;
   background: none;
-  color: var(--green);
+  color: var(--accent-text);
   font-size: 18px;
 }
 
 .stepper button:hover {
-  background: var(--green-soft);
+  background: var(--accent-soft);
 }
 
 .stepper-input {
@@ -772,23 +839,23 @@ a.task {
   text-align: center;
   font: 700 18px 'DM Sans', sans-serif;
   font-variant-numeric: tabular-nums;
-  caret-color: var(--green);
+  caret-color: var(--accent-text);
 }
 
 .stepper-input:focus {
   outline: none;
-  background: #dcebdf;
-  color: var(--green);
+  background: color-mix(in srgb, var(--accent) 15%, var(--mix));
+  color: var(--accent-text);
 }
 
 .stepper-input::selection {
-  background: #b9d8c2;
+  background: color-mix(in srgb, var(--accent-mid) 35%, var(--mix));
 }
 
 .picker-colon {
   font-weight: 700;
   font-size: 18px;
-  color: #8a968d;
+  color: var(--faint);
 }
 
 .segmented {
@@ -796,7 +863,7 @@ a.task {
   margin-left: 6px;
   padding: 3px;
   border-radius: 12px;
-  background: #edf1ec;
+  background: var(--track);
 }
 
 .segmented button {
@@ -804,12 +871,12 @@ a.task {
   border-radius: 9px;
   padding: 9px 10px;
   background: none;
-  color: #65736a;
+  color: var(--muted);
   font: 700 12px 'DM Sans', sans-serif;
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--green);
+  background: var(--accent);
   color: #fff;
 }
 
@@ -823,10 +890,58 @@ a.task {
   text-align: center;
   font-size: 13px;
   font-weight: 700;
-  color: var(--green);
+  color: var(--accent-text);
   margin: 10px 0 0;
 }
 
 .picker-summary.past {
-  color: #a3483c;
+  color: var(--danger);
+}
+
+/* Accent colour picker (Account page). */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+
+.swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: linear-gradient(135deg, var(--swatch-mid) 50%, var(--swatch) 50%);
+  box-shadow: inset 0 0 0 1px #0000001a;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s;
+}
+
+.swatch:hover {
+  transform: scale(1.06);
+}
+
+.swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--swatch);
+}
+
+.swatch[aria-checked='true']::after {
+  content: '✓';
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.theme-row .segmented {
+  margin-left: 0;
 }
