@@ -8,4 +8,5 @@
 | 12/07           | supabase auth, working apis                                       | 4      |
 | 12/08                | Created  wireframes and worked on implementing frontend requirements                                                                  | 3       |
 | 12/08                     | Collaboration on my project, feedback on design and implementation                                                                                                                                      | 1        |
-| **Total**  |                                        | **12** |
+| 12/08                          | Research on nfty and supabase authentication expiration                                                                                                                                                                                                        | 3         |
+| **Total**  |                                        | **15** |
