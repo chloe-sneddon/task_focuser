@@ -1,4 +1,4 @@
-## hours
+## Hours
 | Date       | What                                   | Hours |
 |------------|----------------------------------------|------:|
 | 11/17 | Created repo & planned for class pitch | 0.5   |
@@ -6,4 +6,6 @@
 | 12/04 | initial proj design & service src      | 1.5   |
 | 12/05 | supabase setup                         | 0.5   |
 | 12/07           | supabase auth, working apis                                       | 4      |
-| **Total**  |                                        | **8** |
+| 12/08                | Created  wireframes and worked on implementing frontend requirements                                                                  | 3       |
+| 12/08                     | Collaboration on my project, feedback on design and implementation                                                                                                                                      | 1        |
+| **Total**  |                                        | **12** |
