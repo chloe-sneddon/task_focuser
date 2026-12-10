@@ -1,0 +1,59 @@
+# Deploys Task Focuser to AWS on every push to main: certificate, Lambdas,
+# reminder schedule, S3 + CloudFront, DNS, then the built web app.
+# It runs infra/deploy.sh, the same script you can run from your laptop.
+# One-time setup (AWS role, GitHub secrets and variables): chloe_notes/github_actions_setup.md
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - service/**
+      - task_focuser/**
+      - infra/**
+      - .github/workflows/deploy.yml
+  workflow_dispatch: # a "Run workflow" button in the Actions tab
+
+# Only one deploy at a time; a newer push waits for the running one to finish.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # lets the job ask GitHub for a login token to hand to AWS
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # the first deploy waits on the certificate and CloudFront
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: task_focuser/package-lock.json
+
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      # No AWS keys stored in GitHub: AWS trusts GitHub's token for this repo's
+      # main branch and hands back short-lived credentials for the role.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-west-2
+
+      - name: Install web app dependencies
+        run: npm ci
+        working-directory: task_focuser
+
+      - name: Deploy
+        run: infra/deploy.sh
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}

@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Task Focuser HTTPS certificate. CloudFront only accepts certificates from
+  us-east-1, so this small stack is deployed there; everything else lives in
+  template.yaml. Route 53 validates it automatically (a few minutes).
+
+Parameters:
+  AppDomain:
+    Type: String
+  ApiDomain:
+    Type: String
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+
+Resources:
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref AppDomain
+      SubjectAlternativeNames: [!Ref ApiDomain]
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref AppDomain
+          HostedZoneId: !Ref HostedZoneId
+        - DomainName: !Ref ApiDomain
+          HostedZoneId: !Ref HostedZoneId
+
+Outputs:
+  CertificateArn:
+    Value: !Ref Certificate

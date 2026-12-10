@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
 import { confettiFrom } from '../lib/confetti.js';
+import { playClick } from '../lib/clickSound.js';
 import { classify, fmtTime, fmtWhen, initials, intervalLabel, sameDay } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
@@ -92,6 +93,7 @@ export default function TodayPage() {
   }, [load]);
 
   async function complete(id, checkboxEl) {
+    playClick();
     setBusyId(id);
     setActionError(null);
     try {
