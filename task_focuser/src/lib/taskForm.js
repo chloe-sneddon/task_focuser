@@ -9,13 +9,37 @@ export function nextHourLocal() {
   return toLocalValue(d);
 }
 
-// The reminder_interval to send for the form: null for none, undefined for 'keep'.
+// The reminder_interval to send for the form: null for none, undefined for 'keep'
+// (or, in a duplicate, the copied task's interval as text, e.g. "2 hours").
 // Without a reminder there's nothing to repeat either.
 export function formInterval(form) {
   if (!form.remind) return null;
-  if (form.repeat === 'keep') return undefined;
+  if (form.repeat === 'keep') return form.keepInterval;
   if (form.repeat === 'custom') return `${Number(form.days)} days`;
   return form.repeat || null;
+}
+
+// A reminder_interval from the API ({hours: 2}...) as Postgres interval text.
+const intervalText = (iv) =>
+  Object.entries(iv)
+    .filter(([, v]) => v)
+    .map(([unit, n]) => `${n} ${unit}`)
+    .join(' ');
+
+// The Add task form's starting values for a copy of task. next is its upcoming
+// reminder, if any (see classify). A task whose reminder has already gone off
+// gets one at the next whole hour instead.
+export function duplicateForm(task, next) {
+  const hadReminder = Boolean(task.next_reminder_at || task.last_reminder_at);
+  const fields = repeatFields(hadReminder ? task.reminder_interval : null);
+  return {
+    name: task.name,
+    message: task.message ?? '',
+    remind: hadReminder,
+    when: next && next > new Date() ? toLocalValue(next) : nextHourLocal(),
+    ...fields,
+    ...(fields.repeat === 'keep' && { keepInterval: intervalText(task.reminder_interval) }),
+  };
 }
 
 // The form's repeat fields for a reminder_interval from the API ({days: 7}...).

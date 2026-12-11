@@ -142,7 +142,7 @@ a {
 }
 
 .brand {
-  font: 800 15px/1 'Manrope', sans-serif;
+  font: 800 18px/1 'Manrope', sans-serif;
   color: var(--accent-text);
   display: flex;
   align-items: center;
@@ -168,6 +168,11 @@ h1 {
   font-size: 30px;
   line-height: 1.12;
   margin: 4px 0 10px;
+}
+
+/* A heading straight under the app name (All tasks) needs room. */
+.brand + h1 {
+  margin-top: 28px;
 }
 
 h2 {
@@ -688,6 +693,9 @@ a.task {
    anywhere opens the task. The checkbox sits above it and still works. */
 article.task {
   position: relative;
+  /* Keep the checkbox's z-index inside the card, so it can't rise above the
+     floating Add task button or the bottom nav. */
+  isolation: isolate;
 }
 
 article.task .plain-link::after {

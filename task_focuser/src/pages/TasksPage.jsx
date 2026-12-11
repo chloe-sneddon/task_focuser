@@ -1,26 +1,30 @@
-// Every task, active and paused, each linking to its details page.
+// Every task, active and paused, each linking to its details page. Archived and
+// finished one-off tasks are left out: they're on the Past tasks page.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
 import PullToRefresh from '../components/PullToRefresh.jsx';
-import { fmtWhen, intervalLabel } from '../lib/tasks.js';
+import { fmtWhen, intervalLabel, isPast } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
-function TaskCard({ task }) {
+// from: 'past' when listed on the Past tasks page, so its details page links back there.
+export function TaskCard({ task, from }) {
   const next = task.next_reminder_at ? new Date(task.next_reminder_at) : null;
   let when;
-  if (!task.active) when = 'Reminders paused';
+  if (task.archived_at) when = `Archived ${fmtWhen(new Date(task.archived_at))}`;
+  else if (isPast(task)) when = `Completed ${fmtWhen(new Date(task.last_completed_at))}`;
+  else if (!task.active) when = 'Reminders paused';
   else if (next) when = `${task.skip ? 'Skipping' : 'Next'} ${fmtWhen(next)}`;
   else when = 'No reminder';
 
   return (
-    <Link className={`task${task.active ? '' : ' paused'}`} to={`/tasks/${task.id}`}>
+    <Link className={`task${task.active ? '' : ' paused'}`} to={`/tasks/${task.id}`} state={from && { from }}>
       <div className="taskmain">
         <p className="taskname">{task.name}</p>
         <div className="meta">{intervalLabel(task.reminder_interval)} · {when}</div>
       </div>
-      {!task.active ? (
+      {from === 'past' ? null : !task.active ? (
         <span className="tag muted-tag">Paused</span>
       ) : task.scan_key_last_used_at ? (
         <span className="tag">Tag linked</span>
@@ -47,15 +51,21 @@ export default function TasksPage() {
   }, [load]);
   useLiveReload(load);
 
-  const active = (tasks ?? []).filter((t) => t.active);
-  const paused = (tasks ?? []).filter((t) => !t.active);
+  // Active tasks with a reminder, soonest first; then those without one.
+  const current = (tasks ?? []).filter((t) => !isPast(t));
+  const active = current.filter((t) => t.active);
+  const upcoming = active
+    .filter((t) => t.next_reminder_at)
+    .sort((a, b) => new Date(a.next_reminder_at) - new Date(b.next_reminder_at));
+  const noReminder = active.filter((t) => !t.next_reminder_at);
+  const paused = current.filter((t) => !t.active);
 
   let body;
   if (error) {
     body = <div className="error" role="alert">Couldn't load your tasks: {error}</div>;
   } else if (tasks === null) {
     body = <p className="hint center" style={{ margin: '28px 0' }}>Loading tasks…</p>;
-  } else if (tasks.length === 0) {
+  } else if (current.length === 0) {
     body = (
       <div className="card">
         <strong>No tasks yet</strong>
@@ -65,8 +75,10 @@ export default function TasksPage() {
   } else {
     body = (
       <>
-        {active.length > 0 && <p className="section-title">Active · {active.length}</p>}
-        {active.map((t) => <TaskCard key={t.id} task={t} />)}
+        {upcoming.length > 0 && <p className="section-title">Upcoming · {upcoming.length}</p>}
+        {upcoming.map((t) => <TaskCard key={t.id} task={t} />)}
+        {noReminder.length > 0 && <p className="section-title">No reminder · {noReminder.length}</p>}
+        {noReminder.map((t) => <TaskCard key={t.id} task={t} />)}
         {paused.length > 0 && <p className="section-title">Paused · {paused.length}</p>}
         {paused.map((t) => <TaskCard key={t.id} task={t} />)}
       </>
@@ -77,9 +89,7 @@ export default function TasksPage() {
     <main className="page with-nav with-fab">
       <PullToRefresh onRefresh={load} />
       <div className="brand">Task Focuser</div>
-      <p className="eyebrow">Everything you track</p>
       <h1>All tasks</h1>
-      <p className="muted">Tap a task to pause its reminders or delete it.</p>
       {body}
       <Link className="fab" to="/tasks/new">＋ Add task</Link>
       <BottomNav />

@@ -196,8 +196,13 @@ tasks.post('/', async (req, res) => {
 tasks.patch('/:id', async (req, res) => {
   const body = req.body ?? {};
   const fields = TASK_FIELDS.filter((f) => body[f] !== undefined);
-  if (!fields.length) return res.status(400).json({ error: `no updatable fields (${TASK_FIELDS.join(', ')})` });
+  const archive = typeof body.archived === 'boolean';
+  if (!fields.length && !archive) {
+    return res.status(400).json({ error: `no updatable fields (${[...TASK_FIELDS, 'archived'].join(', ')})` });
+  }
   const sets = fields.map((f, i) => `${f} = $${i + 1}`);
+  // archived: true/false archives or unarchives (sets or clears archived_at).
+  if (archive) sets.push(`archived_at = ${body.archived ? 'now()' : 'null'}`);
   // Removing the reminder (next_reminder_at: null) also forgets the last one sent,
   // so the task reads as having no reminder (on Today: To do, not Overdue) rather
   // than as a one-off whose reminder went off. Not settable directly: for repeating
@@ -210,10 +215,11 @@ tasks.patch('/:id', async (req, res) => {
   );
   if (!rows.length) return res.status(404).json({ error: 'task not found' });
 
-  // active = false pauses reminders. When a task resumes, a reminder that came due
-  // while it was paused would fire right away, so move it on to its next future slot
-  // instead (a missed one-off reminder is dropped).
-  if (body.active === true && body.next_reminder_at === undefined) {
+  // active = false pauses reminders, and archiving stops them too. When a task
+  // resumes or is unarchived, a reminder that came due in the meantime would fire
+  // right away, so move it on to its next future slot instead (a missed one-off
+  // reminder is dropped).
+  if ((body.active === true || body.archived === false) && body.next_reminder_at === undefined) {
     const resumed = await query(
       `update tasks set next_reminder_at = ${NEXT_FUTURE_SLOT_SQL}
        where id = $1 and next_reminder_at <= now()

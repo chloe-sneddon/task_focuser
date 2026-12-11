@@ -115,7 +115,10 @@ export default function TodayPage() {
     }
   }
 
-  const today = (rawTasks ?? []).map((t) => classify(t, now)).filter((t) => t.section);
+  const today = (rawTasks ?? [])
+    .filter((t) => !t.archived_at)
+    .map((t) => classify(t, now))
+    .filter((t) => t.section);
   const bySection = Object.fromEntries(
     SECTIONS.map(({ key }) => [
       key,
@@ -162,7 +165,7 @@ export default function TodayPage() {
   }
 
   return (
-    <main className="page with-nav with-fab">
+    <main className="page with-nav">
       <PullToRefresh onRefresh={load} />
       <div className="top">
         <div className="brand">Task Focuser</div>
@@ -191,7 +194,6 @@ export default function TodayPage() {
       {actionError && <div className="error" role="alert">{actionError}</div>}
       {list}
 
-      <Link className="fab" to="/tasks/new">＋ Add task</Link>
       <BottomNav />
     </main>
   );

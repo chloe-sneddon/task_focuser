@@ -1,9 +1,10 @@
 // One task: its settings, whether it's done, recent completions, completing or
 // undoing it, editing it (PATCH name, message, reminder, repeat), pausing/resuming
-// its reminders (PATCH active) and deleting it with its history (DELETE). Editing
+// its reminders (PATCH active), archiving it (PATCH archived) and deleting it
+// with its history (DELETE). Duplicate opens Add task with a copy of it. Editing
 // keeps the task's scan key, so an NFC tag set up for it keeps working.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
 import PullToRefresh from '../components/PullToRefresh.jsx';
@@ -11,7 +12,7 @@ import BottomNav from '../components/BottomNav.jsx';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
 import TaskFields from '../components/TaskFields.jsx';
-import { formInterval, nextHourLocal, repeatFields } from '../lib/taskForm.js';
+import { duplicateForm, formInterval, nextHourLocal, repeatFields } from '../lib/taskForm.js';
 import { classify, fmtWhen, intervalLabel, parseLocalValue, toLocalValue } from '../lib/tasks.js';
 
 // The Edit form's starting values. next is the upcoming reminder (classify's,
@@ -29,6 +30,9 @@ function editForm(task, next) {
 export default function TaskDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Opened from the Past tasks page: go back there, not to All tasks.
+  const fromPast = useLocation().state?.from === 'past';
+  const backTo = fromPast ? '/tasks/past' : '/tasks';
   const [task, setTask] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -78,6 +82,12 @@ export default function TaskDetailPage() {
 
   const setActive = (active) =>
     run(() => api(`/tasks/${id}`, { method: 'PATCH', body: { active } }), `Couldn't ${active ? 'resume' : 'pause'} reminders`);
+
+  const setArchived = (archived) =>
+    run(
+      () => api(`/tasks/${id}`, { method: 'PATCH', body: { archived } }),
+      `Couldn't ${archived ? 'archive' : 'unarchive'} the task`,
+    );
 
   async function complete() {
     playClick();
@@ -137,14 +147,14 @@ export default function TaskDetailPage() {
     setError(null);
     try {
       await api(`/tasks/${id}`, { method: 'DELETE' });
-      navigate('/tasks', { replace: true });
+      navigate(backTo, { replace: true });
     } catch (err) {
       setError(`Couldn't delete the task: ${err.message}`);
       setBusy(false);
     }
   }
 
-  const back = <Link className="back" to="/tasks">← All tasks</Link>;
+  const back = <Link className="back" to={backTo}>{fromPast ? '← Past tasks' : '← All tasks'}</Link>;
 
   if (loadError || !task) {
     return (
@@ -188,7 +198,8 @@ export default function TaskDetailPage() {
   const t = classify({ ...task, last_completion_id: latest?.id, last_completed_at: latest?.completed_at }, now);
 
   let reminder;
-  if (!task.active) reminder = 'Paused';
+  if (task.archived_at) reminder = 'None, archived';
+  else if (!task.active) reminder = 'Paused';
   else if (!t.next) reminder = 'None';
   else {
     reminder = fmtWhen(t.next, now);
@@ -201,7 +212,7 @@ export default function TaskDetailPage() {
     <main className="page with-nav">
       <PullToRefresh onRefresh={load} />
       {back}
-      <p className="eyebrow">{task.active ? 'Task' : 'Paused task'}</p>
+      <p className="eyebrow">{task.archived_at ? 'Archived task' : task.active ? 'Task' : 'Paused task'}</p>
       <h1>{task.name}</h1>
       {task.message && <p className="muted">{task.message}</p>}
 
@@ -223,8 +234,25 @@ export default function TaskDetailPage() {
         <div><dt>Next reminder</dt><dd>{reminder}</dd></div>
       </dl>
       <button className="btn light" disabled={busy} onClick={() => startEdit(t.next)}>Edit task</button>
+      <Link
+        className="btn light"
+        to="/tasks/new"
+        state={{ duplicate: { from: task.id, interval: task.reminder_interval, form: duplicateForm(task, t.next) } }}
+      >
+        Duplicate task
+      </Link>
 
       {error && <div className="error" role="alert">{error}</div>}
+
+      <h2>Reminders</h2>
+      {task.active ? (
+        <button className="btn light" disabled={busy} onClick={() => setActive(false)}>Pause reminders</button>
+      ) : (
+        <>
+          <p className="hint">Reminders are paused.</p>
+          <button className="btn" disabled={busy} onClick={() => setActive(true)}>Resume reminders</button>
+        </>
+      )}
 
       {/* Linked only once a scan has come in; finishing setup alone means we're
           waiting for the first one. Setting up again makes a new scan key. */}
@@ -255,18 +283,7 @@ export default function TaskDetailPage() {
         </>
       ) : (
         <>
-          <p className="hint">Link an NFC tag to complete this task with a tap.</p>
           <Link className="btn" to={`/connect-tag?task=${task.id}`}>Link a tag</Link>
-        </>
-      )}
-
-      <h2>Reminders</h2>
-      {task.active ? (
-        <button className="btn light" disabled={busy} onClick={() => setActive(false)}>Pause reminders</button>
-      ) : (
-        <>
-          <p className="hint">Reminders are paused.</p>
-          <button className="btn" disabled={busy} onClick={() => setActive(true)}>Resume reminders</button>
         </>
       )}
 
@@ -297,6 +314,14 @@ export default function TaskDetailPage() {
       )}
 
       <hr className="rule" />
+      {task.archived_at ? (
+        <>
+          <p className="hint">Archived {fmtWhen(new Date(task.archived_at), now)}. It gets no reminders.</p>
+          <button className="btn light" disabled={busy} onClick={() => setArchived(false)}>Unarchive task</button>
+        </>
+      ) : (
+        <button className="btn light" disabled={busy} onClick={() => setArchived(true)}>Archive task</button>
+      )}
       {confirmDelete ? (
         <div className="card">
           <strong>Delete “{task.name}”?</strong>

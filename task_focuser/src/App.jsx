@@ -8,6 +8,7 @@ import ConnectTagPage from './pages/ConnectTagPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import TasksPage from './pages/TasksPage.jsx';
 import TaskDetailPage from './pages/TaskDetailPage.jsx';
+import PastTasksPage from './pages/PastTasksPage.jsx';
 
 function Loading() {
   return (
@@ -56,6 +57,7 @@ export default function App() {
             <Route path="/" element={<TodayPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/new" element={<AddTaskPage />} />
+            <Route path="/tasks/past" element={<PastTasksPage />} />
             <Route path="/tasks/:id" element={<TaskDetailPage />} />
             <Route path="/connect-tag" element={<ConnectTagPage />} />
             <Route path="/account" element={<AccountPage />} />

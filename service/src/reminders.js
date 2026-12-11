@@ -10,7 +10,7 @@ import { appLink, sendNotification } from './notify.js';
 //   * one-off task: it has ever been completed
 //
 // Each run:
-//   1. Lock every active task whose next_reminder_at has passed.
+//   1. Lock every active, unarchived task whose next_reminder_at has passed.
 //   2. Notify for the ones not done (unless skip is set).
 //   3. Move next_reminder_at to the next future slot (or NULL for one-off tasks).
 //      Missed slots (e.g. the scheduler was down) produce one notification, not many.
@@ -32,7 +32,7 @@ const DUE_TASKS_SQL = `
          ) as done
   from tasks t
   join users u on u.id = t.user_id
-  where t.active and t.next_reminder_at <= now()
+  where t.active and t.archived_at is null and t.next_reminder_at <= now()
   order by t.next_reminder_at
   for update of t skip locked`;
 

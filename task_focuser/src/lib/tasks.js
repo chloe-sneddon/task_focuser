@@ -152,6 +152,12 @@ export function classify(task, now) {
   };
 }
 
+// An archived task, or a one-off task that has been completed. Either way it's
+// finished: it moves off All tasks (archived ones off Today too) and onto the
+// Past tasks page (reached from Account).
+export const isPast = (task) =>
+  Boolean(task.archived_at) || (!task.reminder_interval && Boolean(task.last_completed_at));
+
 export function initials(profile) {
   return `${profile.first_name?.[0] ?? ''}${profile.last_name?.[0] ?? ''}`.toUpperCase();
 }

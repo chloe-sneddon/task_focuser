@@ -1,5 +1,6 @@
 // Profile summary, night mode and accent colour, phone reminder (ntfy) setup, and sign out.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
 import { ACCENTS, savedAccent, setAccent } from '../lib/accent.js';
@@ -234,6 +235,14 @@ export default function AccountPage() {
           </div>
         </div>
       </div>
+
+      <h2>Tasks</h2>
+      <Link className="task" to="/tasks/past">
+        <div className="taskmain">
+          <p className="taskname">Past tasks</p>
+        </div>
+        <span className="chevron" aria-hidden="true">›</span>
+      </Link>
 
       <h2>Look</h2>
       <ThemePicker />

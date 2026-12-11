@@ -1,6 +1,8 @@
 // Add a task, then show its scan key and tag setup (POST /tasks returns the key once).
+// Duplicating a task opens this page with the form filled in from it
+// (location.state.duplicate: { from, interval, form }, see TaskDetailPage).
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import ScanKeySetup from '../components/ScanKeySetup.jsx';
 import PhoneSetupBanner from '../components/PhoneSetupBanner.jsx';
@@ -9,19 +11,25 @@ import { formInterval, nextHourLocal } from '../lib/taskForm.js';
 
 export default function AddTaskPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState(() => ({
-    name: '',
-    message: '',
-    remind: true,
-    when: nextHourLocal(),
-    repeat: '1 day',
-    days: 2,
-  }));
+  const duplicate = useLocation().state?.duplicate;
+  const [form, setForm] = useState(
+    () =>
+      duplicate?.form ?? {
+        name: '',
+        message: '',
+        remind: true,
+        when: nextHourLocal(),
+        repeat: '1 day',
+        days: 2,
+      },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
 
-  const goToday = () => navigate('/');
+  // Cancel goes back to the task being copied, or to Today.
+  const cancelTo = duplicate ? `/tasks/${duplicate.from}` : '/';
+  const cancel = () => navigate(cancelTo);
   // Once the task exists, finish on its details page. Replace the form in the
   // history so Back doesn't return to an empty Add task form.
   const goToTask = () => navigate(`/tasks/${created.id}`, { replace: true });
@@ -67,16 +75,20 @@ export default function AddTaskPage() {
 
   return (
     <main className="page">
-      <Link className="back" to="/">← Back to Today</Link>
+      <Link className="back" to={cancelTo}>{duplicate ? '← Back to task' : '← Back to Today'}</Link>
       <p className="eyebrow">New reminder</p>
-      <h1>Add a task</h1>
-      <p className="muted">We’ll only remind you if it’s still incomplete.</p>
+      <h1>{duplicate ? 'Duplicate task' : 'Add a task'}</h1>
+      <p className="muted">
+        {duplicate
+          ? 'A copy of the task, ready to change. The original stays as it is.'
+          : 'We’ll only remind you if it’s still incomplete.'}
+      </p>
       <PhoneSetupBanner />
       <form onSubmit={onSubmit}>
-        <TaskFields form={form} setForm={setForm} />
+        <TaskFields form={form} setForm={setForm} interval={duplicate?.interval} />
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add task'}</button>
-        <button className="btn light" type="button" onClick={goToday}>Cancel</button>
+        <button className="btn light" type="button" onClick={cancel}>Cancel</button>
       </form>
     </main>
   );
