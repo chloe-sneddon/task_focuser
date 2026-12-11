@@ -105,6 +105,7 @@ erDiagram
 ## Demo video or GIF
 
 
+https://github.com/user-attachments/assets/b3334bfc-76b3-4eba-ac0a-61a28086236f
 
 
 ## What I learned (at least 3 key learnings)
