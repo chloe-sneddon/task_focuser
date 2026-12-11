@@ -222,7 +222,6 @@ export default function AccountPage() {
 
   return (
     <main className="page with-nav">
-      <p className="eyebrow">Your workspace</p>
       <h1>Account</h1>
 
       <div className="task" style={{ alignItems: 'center', marginTop: 25 }}>

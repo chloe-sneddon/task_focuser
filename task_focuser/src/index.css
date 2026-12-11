@@ -88,6 +88,12 @@
 
 * {
   box-sizing: border-box;
+  /* Hide scrollbars everywhere (scrolling still works), for a phone-app feel. */
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
 
 body {
@@ -120,7 +126,8 @@ a {
   min-height: 100svh;
   margin: 0 auto;
   background: var(--page);
-  padding: calc(20px + env(safe-area-inset-top)) 24px 40px;
+  /* Extra top room so the first line clears the phone's blurred status bar. */
+  padding: calc(36px + env(safe-area-inset-top)) 24px 40px;
   position: relative;
   box-shadow: 0 0 60px var(--shadow-page);
 }
@@ -675,6 +682,24 @@ a.task {
 .plain-link {
   color: inherit;
   text-decoration: none;
+}
+
+/* Today's task cards: the name's link covers the whole card, so tapping
+   anywhere opens the task. The checkbox sits above it and still works. */
+article.task {
+  position: relative;
+}
+
+article.task .plain-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+article.task .check {
+  position: relative;
+  z-index: 1;
 }
 
 /* Today sections */
