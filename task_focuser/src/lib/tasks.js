@@ -137,7 +137,7 @@ export function classify(task, now) {
     doneToday,
     section,
     dueAt,
-    tagLinked: Boolean(task.scan_key_last_used_at),
+    tagLinked: Boolean(task.tag_linked_at),
   };
 }
 

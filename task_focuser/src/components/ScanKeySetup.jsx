@@ -1,13 +1,29 @@
 // Shows a freshly generated scan key plus the iPhone Shortcuts setup that uses it.
 // The API only returns a scan key once, so this is the user's one chance to copy it.
+// Pressing Done marks the task's tag as linked (POST /tasks/:id/tag-linked).
 import { useState } from 'react';
+import { api } from '../lib/api.js';
 
 // Shared iCloud shortcut: on install it asks for the NFC tag and the scan key,
 // then POSTs to the deployed /scan endpoint with the Bearer header.
-const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/7d979890d9d343949e22d660f02c24f2';
+const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/bec1b9669460450386e32b8e491b99c6';
 
-export default function ScanKeySetup({ taskName, scanKey, onDone }) {
+export default function ScanKeySetup({ taskId, taskName, scanKey, onDone }) {
   const [copied, setCopied] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function finish() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/tasks/${taskId}/tag-linked`, { method: 'POST' });
+      onDone();
+    } catch (err) {
+      setError(`Couldn’t finish setup: ${err.message}`);
+      setBusy(false);
+    }
+  }
 
   async function copy(label, text) {
     try {
@@ -50,9 +66,16 @@ export default function ScanKeySetup({ taskName, scanKey, onDone }) {
       </div>
       <div className="step">
         <span className="num">4</span>
+        <span>Rename the shortcut so you can tell which task it completes.</span>
+      </div>
+      <div className="step">
+        <span className="num">5</span>
         <span>Tap the tag to complete the task.</span>
       </div>
-      <button className="btn" onClick={onDone}>Done</button>
+      {error && <div className="error" role="alert">{error}</div>}
+      <button className="btn" disabled={busy} onClick={finish}>
+        {busy ? 'Saving…' : 'Done'}
+      </button>
     </section>
   );
 }

@@ -32,7 +32,7 @@ export default function ConnectTagPage() {
     setError(null);
     try {
       const { scan_key } = await api(`/tasks/${taskId}/scan-key`, { method: 'POST' });
-      setResult({ name: task.name, key: scan_key });
+      setResult({ id: task.id, name: task.name, key: scan_key });
     } catch (err) {
       setError(`Couldn’t generate a key: ${err.message}`);
     } finally {
@@ -53,7 +53,7 @@ export default function ConnectTagPage() {
       </>
     );
   } else if (result) {
-    body = <ScanKeySetup taskName={result.name} scanKey={result.key} onDone={() => navigate('/')} />;
+    body = <ScanKeySetup taskId={result.id} taskName={result.name} scanKey={result.key} onDone={() => navigate('/')} />;
   } else {
     body = (
       <>

@@ -21,7 +21,7 @@ function TaskCard({ task }) {
       {!task.active ? (
         <span className="tag muted-tag">Paused</span>
       ) : (
-        task.scan_key_last_used_at && <span className="tag">Tag linked</span>
+        task.tag_linked_at && <span className="tag">Tag linked</span>
       )}
       <span className="chevron" aria-hidden="true">›</span>
     </Link>

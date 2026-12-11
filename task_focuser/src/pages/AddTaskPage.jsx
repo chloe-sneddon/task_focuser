@@ -75,7 +75,7 @@ export default function AddTaskPage() {
           <strong>{created.name}</strong> is on your list. To complete it with a tap, set up an NFC tag with
           its scan key now, or skip this and connect one later.
         </p>
-        <ScanKeySetup taskName={created.name} scanKey={created.scan_key} onDone={goToTask} />
+        <ScanKeySetup taskId={created.id} taskName={created.name} scanKey={created.scan_key} onDone={goToTask} />
         <button className="btn text" onClick={goToTask}>Skip for now</button>
       </main>
     );

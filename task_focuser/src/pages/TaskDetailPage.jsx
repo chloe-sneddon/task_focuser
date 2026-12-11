@@ -146,9 +146,9 @@ export default function TaskDetailPage() {
         <div>
           <dt>NFC tag</dt>
           <dd>
-            {task.scan_key_last_used_at ? 'Linked' : 'Not linked'} ·{' '}
+            {task.tag_linked_at ? 'Linked' : 'Not linked'} ·{' '}
             <Link className="link-button" to={`/connect-tag?task=${task.id}`}>
-              {task.scan_key_last_used_at ? 'New key' : 'Connect'}
+              {task.tag_linked_at ? 'New key' : 'Connect'}
             </Link>
           </dd>
         </div>
