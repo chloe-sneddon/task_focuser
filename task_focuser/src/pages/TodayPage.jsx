@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
+import { useLiveReload } from '../lib/useLiveReload.js';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
 import { classify, fmtTime, fmtWhen, initials, intervalLabel, sameDay } from '../lib/tasks.js';
@@ -64,14 +65,14 @@ export default function TodayPage() {
   const [filter, setFilter] = useState('all');
   const [now, setNow] = useState(() => new Date());
 
-  const load = useCallback(() => {
+  const load = useCallback((opts) => {
     return api('/tasks').then(
       (rows) => {
         setRawTasks(rows);
         setNow(new Date());
         setLoadError(null);
       },
-      (err) => setLoadError(err.message),
+      (err) => opts?.quiet !== true && setLoadError(err.message),
     );
   }, []);
 
@@ -80,17 +81,14 @@ export default function TodayPage() {
   }, [load]);
 
   // Keep sections current while the page stays open: upcoming reminders turn
-  // overdue as their time passes, and everything resets at midnight. When the
-  // app comes back to the foreground, reload in case a tag was tapped meanwhile.
+  // overdue as their time passes, and everything resets at midnight.
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 30_000);
-    const onVisible = () => document.visibilityState === 'visible' && load();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(tick);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [load]);
+    return () => clearInterval(tick);
+  }, []);
+
+  // Pick up NFC taps made while the page is open.
+  useLiveReload(load);
 
   async function complete(id, checkboxEl) {
     playClick();

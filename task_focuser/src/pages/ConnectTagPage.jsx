@@ -79,7 +79,13 @@ export default function ConnectTagPage() {
       <Link className="back" to="/">← Back to Today</Link>
       <p className="eyebrow">NFC setup</p>
       <h1>Connect a tag</h1>
-      <p className="muted">Choose a task, then connect its scan key to an NFC tag.</p>
+      {result ? (
+        <p className="muted">
+          Connecting a tag to <strong>{result.name}</strong>.
+        </p>
+      ) : (
+        <p className="muted">Choose a task, then connect its scan key to an NFC tag.</p>
+      )}
       {body}
     </main>
   );

@@ -1,7 +1,8 @@
 // Every task, active and paused, each linking to its details page.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import { useLiveReload } from '../lib/useLiveReload.js';
 import { fmtWhen, intervalLabel } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
@@ -32,9 +33,15 @@ export default function TasksPage() {
   const [tasks, setTasks] = useState(null);
   const [error, setError] = useState(null);
 
+  const load = useCallback(
+    (opts) => api('/tasks').then(setTasks, (err) => opts?.quiet !== true && setError(err.message)),
+    [],
+  );
+
   useEffect(() => {
-    api('/tasks').then(setTasks, (err) => setError(err.message));
-  }, []);
+    load();
+  }, [load]);
+  useLiveReload(load);
 
   const active = (tasks ?? []).filter((t) => t.active);
   const paused = (tasks ?? []).filter((t) => !t.active);

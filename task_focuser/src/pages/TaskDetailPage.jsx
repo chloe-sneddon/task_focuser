@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import { useLiveReload } from '../lib/useLiveReload.js';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
 import { classify, fmtWhen, intervalLabel, sameDay } from '../lib/tasks.js';
@@ -20,13 +21,15 @@ export default function TaskDetailPage() {
   const completeButton = useRef(null);
 
   const load = useCallback(
-    () =>
+    (opts) =>
       api(`/tasks/${id}`).then(
         (t) => {
           setTask(t);
           setNow(new Date());
         },
-        (err) => setLoadError(err.status === 404 ? 'This task no longer exists.' : err.message),
+        (err) => {
+          if (opts?.quiet !== true) setLoadError(err.status === 404 ? 'This task no longer exists.' : err.message);
+        },
       ),
     [id],
   );
@@ -34,6 +37,7 @@ export default function TaskDetailPage() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveReload(load);
 
   // Runs an action, then reloads the task so status and history stay accurate.
   async function run(action, failure) {
