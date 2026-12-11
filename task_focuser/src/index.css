@@ -475,7 +475,7 @@ select.input {
 }
 
 .taskname {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   margin: 1px 0 5px;
   color: var(--ink);
