@@ -710,6 +710,25 @@ article.task .check {
   z-index: 1;
 }
 
+/* Show focus and tap feedback on the whole card, as on the Tasks page,
+   rather than around just the name's text. */
+article.task .plain-link {
+  -webkit-tap-highlight-color: transparent;
+}
+
+article.task .plain-link:focus-visible {
+  outline: none;
+}
+
+article.task:has(.plain-link:focus-visible) {
+  outline: 2px solid var(--accent-mid);
+  outline-offset: 2px;
+}
+
+article.task:has(.plain-link:active) {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+}
+
 /* Today sections */
 .section-title.overdue,
 .task.overdue .when {
