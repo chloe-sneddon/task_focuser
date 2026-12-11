@@ -245,7 +245,6 @@ export default function AccountPage() {
 
       <hr className="rule" />
       <button className="btn light" onClick={signOut}>Log out</button>
-      <p className="hint center" style={{ marginTop: 28 }}>Task Focuser</p>
       <BottomNav />
     </main>
   );

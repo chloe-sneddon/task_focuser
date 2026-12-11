@@ -999,3 +999,24 @@ a.task {
   color: var(--warn);
   text-decoration: none;
 }
+
+/* Login: the form centred on the screen, a little above the middle. */
+.login-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-body {
+  margin: auto 0;
+  padding-bottom: 8vh;
+}
+
+.login-body .eyebrow {
+  margin-top: 18px;
+}
+
+.app-icon {
+  display: block;
+  border-radius: 14px;
+  box-shadow: 0 6px 16px var(--shadow-lg);
+}

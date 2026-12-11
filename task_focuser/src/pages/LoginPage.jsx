@@ -19,43 +19,44 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="page">
-      <div className="brand">Task Focuser</div>
-      <div style={{ marginTop: 72 }}>
-        <p className="eyebrow">Welcome back</p>
+    // Centred on the screen (login-page), with the app icon in place of the brand line.
+    <main className="page login-page">
+      <div className="login-body">
+        <img className="app-icon" src="/apple-touch-icon.png" alt="" width="56" height="56" />
+        <p className="eyebrow">Task Focuser</p>
         <h1>Log in</h1>
         <p className="muted">Sign in to see what’s on your list.</p>
+        <form onSubmit={onSubmit}>
+          <label className="field">
+            <span>Email</span>
+            <input
+              className="input"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <input
+              className="input"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          {error && <div className="error" role="alert">{error}</div>}
+          <button className="btn" type="submit" disabled={busy}>
+            {busy ? 'Logging in…' : 'Log in'}
+          </button>
+        </form>
+        <p className="hint center">Accounts are by invitation only.</p>
       </div>
-      <form onSubmit={onSubmit}>
-        <label className="field">
-          <span>Email</span>
-          <input
-            className="input"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            className="input"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        {error && <div className="error" role="alert">{error}</div>}
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? 'Logging in…' : 'Log in'}
-        </button>
-      </form>
-      <p className="hint center">Accounts are by invitation only.</p>
     </main>
   );
 }
