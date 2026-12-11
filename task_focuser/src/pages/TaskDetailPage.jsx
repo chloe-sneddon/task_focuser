@@ -34,6 +34,7 @@ export default function TaskDetailPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemoveTag, setConfirmRemoveTag] = useState(false);
   // While editing: the form's starting values (to send only what changed) and the form.
   const [editStart, setEditStart] = useState(null);
   const [form, setForm] = useState(null);
@@ -82,6 +83,12 @@ export default function TaskDetailPage() {
     playClick();
     const el = completeButton.current;
     if (await run(() => api(`/tasks/${id}/complete`, { method: 'POST' }), "Couldn't complete the task")) confettiFrom(el);
+  }
+
+  async function removeTag() {
+    if (await run(() => api(`/tasks/${id}/scan-key`, { method: 'DELETE' }), "Couldn't remove the tag")) {
+      setConfirmRemoveTag(false);
+    }
   }
 
   const undo = (completionId) =>
@@ -226,6 +233,20 @@ export default function TaskDetailPage() {
         <>
           <p className="hint">Linked. Last scanned {fmtWhen(new Date(task.scan_key_last_used_at), now)}.</p>
           <Link className="btn light" to={`/connect-tag?task=${task.id}`}>Set up a new tag</Link>
+          {confirmRemoveTag ? (
+            <div className="card">
+              <strong>Remove the tag?</strong>
+              <p className="hint">Scanning it won’t complete this task any more.</p>
+              <button className="btn danger solid" disabled={busy} onClick={removeTag}>
+                {busy ? 'Removing…' : 'Remove tag'}
+              </button>
+              <button className="btn text" style={{ margin: 0 }} disabled={busy} onClick={() => setConfirmRemoveTag(false)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button className="btn danger" onClick={() => setConfirmRemoveTag(true)}>Remove tag</button>
+          )}
         </>
       ) : task.tag_linked_at ? (
         <>

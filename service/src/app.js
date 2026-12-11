@@ -236,6 +236,20 @@ tasks.post('/:id/scan-key', async (req, res) => {
   res.status(201).json({ task_id: Number(req.params.id), scan_key: key });
 });
 
+// Remove the task's tag: delete its scan key, so scanning the tag no longer
+// completes the task, and forget the setup and last scan. Linking a tag again
+// makes a new key (POST /:id/scan-key).
+tasks.delete('/:id/scan-key', async (req, res) => {
+  const { rows } = await query(
+    `update tasks set scan_key_hash = null, scan_key_last_used_at = null, tag_linked_at = null
+     where id = $1 and user_id = $2
+     returning *`,
+    [req.params.id, req.user.id],
+  );
+  if (!rows.length) return res.status(404).json({ error: 'task not found' });
+  res.json(publicTask(rows[0]));
+});
+
 // The user finished NFC setup (pressed Done on the setup screen). tag_linked_at
 // only records that: the app calls a tag linked once a scan has come in
 // (scan_key_last_used_at) and shows "Waiting for first scan" until then.
