@@ -9,7 +9,12 @@
 //
 // Today's sections:
 //   overdue    a reminder went off today and the task isn't done (one-off tasks
-//              stay overdue until done, whichever day the reminder was)
+//              stay overdue until done, whichever day the reminder was). A
+//              repeating task with no reminder today stays overdue if it missed
+//              its last reminder, until it's completed or its next reminder day.
+//              Only when no reminder was skipped in between (pausing or moving
+//              the time can skip some): an old miss from before a pause doesn't
+//              come back.
 //   todo       its reminder is later today, or it has no reminder at all; and
 //              it isn't done
 //   completed  done for today's reminder (even if completed on an earlier day),
@@ -117,6 +122,12 @@ export function classify(task, now) {
       if (targetToday) {
         section = target <= now ? 'overdue' : 'todo';
         dueAt = target;
+      } else if (last && next && sameDay(shift(last, iv, 1), next)) {
+        // No reminder today: overdue if the last one was missed, i.e. not completed
+        // after the day of the reminder before it (any later completion counts
+        // for the last reminder or the next one).
+        const prevDay = startOfDay(shift(last, iv, -1));
+        if (!completed || startOfDay(completed) <= prevDay) [section, dueAt] = ['overdue', last];
       }
     } else if (noReminder) {
       section = 'todo';
