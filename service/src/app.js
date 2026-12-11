@@ -45,7 +45,7 @@ app.post('/scan', async (req, res) => {
   if (!looksLikeScanKey(key)) return res.status(401).json({ error: 'missing or invalid scan key' });
   const { rows } = await query(
     `with t as (
-       update tasks set scan_key_last_used_at = now()
+       update tasks set scan_key_last_used_at = now(), tag_linked_at = coalesce(tag_linked_at, now())
        where scan_key_hash = $1
        returning id
      )
@@ -224,11 +224,24 @@ tasks.patch('/:id', async (req, res) => {
 tasks.post('/:id/scan-key', async (req, res) => {
   const { key, hash } = newScanKey();
   const { rowCount } = await query(
-    'update tasks set scan_key_hash = $1, scan_key_last_used_at = null where id = $2 and user_id = $3',
+    'update tasks set scan_key_hash = $1, scan_key_last_used_at = null, tag_linked_at = null where id = $2 and user_id = $3',
     [hash, req.params.id, req.user.id],
   );
   if (!rowCount) return res.status(404).json({ error: 'task not found' });
   res.status(201).json({ task_id: Number(req.params.id), scan_key: key });
+});
+
+// The user finished NFC setup (pressed Done on the setup screen): mark the tag linked
+// without waiting for a scan. Only for a task that has a scan key.
+tasks.post('/:id/tag-linked', async (req, res) => {
+  const { rows } = await query(
+    `update tasks set tag_linked_at = coalesce(tag_linked_at, now())
+     where id = $1 and user_id = $2 and scan_key_hash is not null
+     returning *`,
+    [req.params.id, req.user.id],
+  );
+  if (!rows.length) return res.status(404).json({ error: 'task not found' });
+  res.json(publicTask(rows[0]));
 });
 
 tasks.delete('/:id', async (req, res) => {
