@@ -236,8 +236,10 @@ tasks.post('/:id/scan-key', async (req, res) => {
   res.status(201).json({ task_id: Number(req.params.id), scan_key: key });
 });
 
-// The user finished NFC setup (pressed Done on the setup screen): mark the tag linked
-// without waiting for a scan. Only for a task that has a scan key.
+// The user finished NFC setup (pressed Done on the setup screen). tag_linked_at
+// only records that: the app calls a tag linked once a scan has come in
+// (scan_key_last_used_at) and shows "Waiting for first scan" until then.
+// Only for a task that has a scan key.
 tasks.post('/:id/tag-linked', async (req, res) => {
   const { rows } = await query(
     `update tasks set tag_linked_at = coalesce(tag_linked_at, now())

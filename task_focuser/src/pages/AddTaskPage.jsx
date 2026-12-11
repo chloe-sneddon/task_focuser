@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import ScanKeySetup from '../components/ScanKeySetup.jsx';
+import PhoneSetupBanner from '../components/PhoneSetupBanner.jsx';
 import TaskFields from '../components/TaskFields.jsx';
 import { formInterval, nextHourLocal } from '../lib/taskForm.js';
 
@@ -70,6 +71,7 @@ export default function AddTaskPage() {
       <p className="eyebrow">New reminder</p>
       <h1>Add a task</h1>
       <p className="muted">We’ll only remind you if it’s still incomplete.</p>
+      <PhoneSetupBanner />
       <form onSubmit={onSubmit}>
         <TaskFields form={form} setForm={setForm} />
         {error && <div className="error" role="alert">{error}</div>}

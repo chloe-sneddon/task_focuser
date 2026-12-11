@@ -65,7 +65,7 @@ function shift(d, iv, sign) {
 //   doneToday  completed today
 //   section    'overdue', 'todo', 'completed', or null when it isn't on Today
 //   dueAt      the reminder time shown on Today (null without a reminder)
-// plus next, completed (Dates) and tagLinked.
+// plus next and completed (Dates).
 export function classify(task, now) {
   let next = task.next_reminder_at ? new Date(task.next_reminder_at) : null;
   let last = task.last_reminder_at ? new Date(task.last_reminder_at) : null;
@@ -138,7 +138,6 @@ export function classify(task, now) {
     doneToday,
     section,
     dueAt,
-    tagLinked: Boolean(task.tag_linked_at),
   };
 }
 

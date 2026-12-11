@@ -1,6 +1,5 @@
 // Profile summary, night mode and accent colour, phone reminder (ntfy) setup, and sign out.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
 import { ACCENTS, savedAccent, setAccent } from '../lib/accent.js';
@@ -223,7 +222,6 @@ export default function AccountPage() {
 
   return (
     <main className="page with-nav">
-      <Link className="back" to="/">← Back to Today</Link>
       <p className="eyebrow">Your workspace</p>
       <h1>Account</h1>
 

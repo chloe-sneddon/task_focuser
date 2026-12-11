@@ -7,11 +7,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
 import PullToRefresh from '../components/PullToRefresh.jsx';
+import BottomNav from '../components/BottomNav.jsx';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
 import TaskFields from '../components/TaskFields.jsx';
 import { formInterval, nextHourLocal, repeatFields } from '../lib/taskForm.js';
-import { classify, fmtWhen, intervalLabel, parseLocalValue, sameDay, toLocalValue } from '../lib/tasks.js';
+import { classify, fmtWhen, intervalLabel, parseLocalValue, toLocalValue } from '../lib/tasks.js';
 
 // The Edit form's starting values. next is the upcoming reminder (classify's,
 // which allows for the reminder job not having caught up yet).
@@ -140,13 +141,14 @@ export default function TaskDetailPage() {
 
   if (loadError || !task) {
     return (
-      <main className="page">
+      <main className="page with-nav">
         {back}
         {loadError ? (
           <div className="error" role="alert" style={{ marginTop: 40 }}>{loadError}</div>
         ) : (
           <p className="hint center" style={{ marginTop: 40 }}>Loading…</p>
         )}
+        <BottomNav />
       </main>
     );
   }
@@ -177,9 +179,6 @@ export default function TaskDetailPage() {
 
   const latest = task.recent_completions[0];
   const t = classify({ ...task, last_completion_id: latest?.id, last_completed_at: latest?.completed_at }, now);
-  const repeating = Boolean(task.reminder_interval);
-  // Which reminder the task's status is about, in words.
-  const targetLabel = t.target && (sameDay(t.target, now) ? 'today’s reminder' : `the ${fmtWhen(t.target, now)} reminder`);
 
   let reminder;
   if (!task.active) reminder = 'Paused';
@@ -192,69 +191,60 @@ export default function TaskDetailPage() {
   }
 
   return (
-    <main className="page">
+    <main className="page with-nav">
       <PullToRefresh onRefresh={load} />
       {back}
       <p className="eyebrow">{task.active ? 'Task' : 'Paused task'}</p>
       <h1>{task.name}</h1>
       {task.message && <p className="muted">{task.message}</p>}
 
-      <div className="card">
-        {t.done ? (
-          <>
-            <strong>✓ Completed {fmtWhen(t.completed, now)}</strong>
-            <p className="hint">{repeating && targetLabel ? `Counts for ${targetLabel}.` : 'This task is done.'}</p>
-            <button className="btn light" style={{ marginBottom: 0 }} disabled={busy} onClick={() => undo(latest.id)}>
-              Undo completion
-            </button>
-          </>
-        ) : (
-          <>
-            <strong>Not done yet</strong>
-            <p className="hint">
-              {[
-                repeating && targetLabel && `Completing it now counts for ${targetLabel}.`,
-                t.completed && `Last completed ${fmtWhen(t.completed, now)}.`,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            </p>
-            <button ref={completeButton} className="btn" style={{ marginBottom: 0 }} disabled={busy} onClick={complete}>
-              Mark as completed
-            </button>
-          </>
-        )}
-      </div>
+      {t.done ? (
+        <div className="card">
+          <strong>✓ Completed {fmtWhen(t.completed, now)}</strong>
+          <button className="btn light" style={{ marginBottom: 0 }} disabled={busy} onClick={() => undo(latest.id)}>
+            Undo completion
+          </button>
+        </div>
+      ) : (
+        <button ref={completeButton} className="btn" disabled={busy} onClick={complete}>
+          Mark as completed
+        </button>
+      )}
 
       <dl className="details">
         <div><dt>Repeats</dt><dd>{intervalLabel(task.reminder_interval)}</dd></div>
         <div><dt>Next reminder</dt><dd>{reminder}</dd></div>
-        <div>
-          <dt>NFC tag</dt>
-          <dd>
-            {task.tag_linked_at ? 'Linked' : 'Not linked'} ·{' '}
-            <Link className="link-button" to={`/connect-tag?task=${task.id}`}>
-              {task.tag_linked_at ? 'New key' : 'Connect'}
-            </Link>
-          </dd>
-        </div>
       </dl>
       <button className="btn light" disabled={busy} onClick={() => startEdit(t.next)}>Edit task</button>
 
       {error && <div className="error" role="alert">{error}</div>}
 
-      <h2>Reminders</h2>
-      {task.active ? (
+      {/* Linked only once a scan has come in; finishing setup alone means we're
+          waiting for the first one. Setting up again makes a new scan key. */}
+      <h2>NFC tag</h2>
+      {task.scan_key_last_used_at ? (
         <>
-          <p className="hint">Pausing stops reminders until you resume them. You can still complete the task.</p>
-          <button className="btn light" disabled={busy} onClick={() => setActive(false)}>Pause reminders</button>
+          <p className="hint">Linked. Last scanned {fmtWhen(new Date(task.scan_key_last_used_at), now)}.</p>
+          <Link className="btn light" to={`/connect-tag?task=${task.id}`}>Set up a new tag</Link>
+        </>
+      ) : task.tag_linked_at ? (
+        <>
+          <p className="hint">Waiting for the first scan. Tap your tag to finish linking it.</p>
+          <Link className="btn light" to={`/connect-tag?task=${task.id}`}>Set up again</Link>
         </>
       ) : (
         <>
-          <p className="hint">
-            Reminders are paused. Resuming picks up at the next scheduled time; reminders missed while paused
-            aren't sent.
-          </p>
+          <p className="hint">Link an NFC tag to complete this task with a tap.</p>
+          <Link className="btn" to={`/connect-tag?task=${task.id}`}>Link a tag</Link>
+        </>
+      )}
+
+      <h2>Reminders</h2>
+      {task.active ? (
+        <button className="btn light" disabled={busy} onClick={() => setActive(false)}>Pause reminders</button>
+      ) : (
+        <>
+          <p className="hint">Reminders are paused.</p>
           <button className="btn" disabled={busy} onClick={() => setActive(true)}>Resume reminders</button>
         </>
       )}
@@ -264,7 +254,6 @@ export default function TaskDetailPage() {
         <p className="hint">Not completed yet.</p>
       ) : (
         <>
-          <p className="hint">Undo removes a completion, e.g. a mis-tap or a tag scanned by accident.</p>
           <dl className="details">
             {task.recent_completions.slice(0, 5).map((c) => (
               <div key={c.id}>
@@ -290,10 +279,7 @@ export default function TaskDetailPage() {
       {confirmDelete ? (
         <div className="card">
           <strong>Delete “{task.name}”?</strong>
-          <p className="hint">
-            This permanently deletes the task and its completion history, and any NFC tag set up for it stops
-            working. To keep it, pause its reminders instead.
-          </p>
+          <p className="hint">This action cannot be undone.</p>
           <button className="btn danger solid" disabled={busy} onClick={remove}>
             {busy ? 'Deleting…' : 'Delete task'}
           </button>
@@ -304,6 +290,7 @@ export default function TaskDetailPage() {
       ) : (
         <button className="btn danger" onClick={() => setConfirmDelete(true)}>Delete task</button>
       )}
+      <BottomNav />
     </main>
   );
 }

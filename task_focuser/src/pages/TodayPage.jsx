@@ -3,14 +3,14 @@
 // and, to undo a completion, DELETE /tasks/:id/completions/:eventId.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
 import PullToRefresh from '../components/PullToRefresh.jsx';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
-import { classify, fmtTime, fmtWhen, initials, intervalLabel, sameDay } from '../lib/tasks.js';
+import { classify, fmtTime, fmtWhen, intervalLabel, sameDay } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
+import PhoneSetupBanner from '../components/PhoneSetupBanner.jsx';
 
 const SECTIONS = [
   { key: 'overdue', title: 'Overdue' },
@@ -46,24 +46,16 @@ function TaskRow({ task, now, busy, onComplete, onUndo }) {
         <div className="meta">
           {intervalLabel(task.reminder_interval)} · <span className="when">{when}</span>
         </div>
-        {!task.tagLinked && !done && (
-          <p className="hint">
-            <Link className="link-button" to={`/connect-tag?task=${task.id}`}>Link a tag</Link>
-          </p>
-        )}
       </div>
-      {task.tagLinked && <span className="tag">Tag linked</span>}
     </article>
   );
 }
 
 export default function TodayPage() {
-  const { profile } = useAuth();
   const [rawTasks, setRawTasks] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [busyId, setBusyId] = useState(null);
-  const [filter, setFilter] = useState('all');
   const [now, setNow] = useState(() => new Date());
 
   const load = useCallback((opts) => {
@@ -139,16 +131,7 @@ export default function TodayPage() {
   const done = bySection.completed.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
 
-  const filters = [
-    { key: 'all', label: 'All', n: total },
-    { key: 'todo', label: 'To do', n: total - done },
-    { key: 'done', label: 'Completed', n: done },
-  ];
-  const shown = SECTIONS.filter(
-    ({ key }) =>
-      bySection[key].length > 0 &&
-      (filter === 'all' || (filter === 'todo' ? key !== 'completed' : key === 'completed')),
-  );
+  const shown = SECTIONS.filter(({ key }) => bySection[key].length > 0);
 
   let list;
   if (loadError) {
@@ -167,14 +150,6 @@ export default function TodayPage() {
         <p className="hint">Tasks due today and tasks without a reminder appear here. Add one to get started.</p>
       </div>
     );
-  } else if (shown.length === 0) {
-    list = (
-      <div className="card">
-        <p className="hint" style={{ margin: 0 }}>
-          {filter === 'done' ? 'Nothing completed yet today.' : 'All done for today. Nice work!'}
-        </p>
-      </div>
-    );
   } else {
     list = shown.map(({ key, title }) => (
       <section key={key} aria-label={title}>
@@ -191,15 +166,12 @@ export default function TodayPage() {
       <PullToRefresh onRefresh={load} />
       <div className="top">
         <div className="brand">Task Focuser</div>
-        <Link className="avatar" to="/account" aria-label="Account">{initials(profile)}</Link>
       </div>
       <p className="eyebrow">
         {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
       </p>
       <h1>Today</h1>
-      <p className="muted">
-        {profile.first_name ? `Hi ${profile.first_name}. ` : ''}A little progress adds up.
-      </p>
+      <PhoneSetupBanner />
 
       <div className="top">
         <strong style={{ fontSize: 13 }}>{done} of {total} complete</strong>
@@ -214,19 +186,6 @@ export default function TodayPage() {
         aria-label="Today's progress"
       >
         <i style={{ width: `${pct}%` }} />
-      </div>
-
-      <div className="filters" role="group" aria-label="Filter tasks">
-        {filters.map((f) => (
-          <button
-            key={f.key}
-            className={`chip${filter === f.key ? ' active' : ''}`}
-            aria-pressed={filter === f.key}
-            onClick={() => setFilter(f.key)}
-          >
-            {f.label} · {f.n}
-          </button>
-        ))}
       </div>
 
       {actionError && <div className="error" role="alert">{actionError}</div>}

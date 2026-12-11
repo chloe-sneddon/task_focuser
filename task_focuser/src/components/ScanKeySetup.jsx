@@ -1,6 +1,7 @@
 // Shows a freshly generated scan key plus the iPhone Shortcuts setup that uses it.
 // The API only returns a scan key once, so this is the user's one chance to copy it.
-// Pressing Done marks the task's tag as linked (POST /tasks/:id/tag-linked).
+// Pressing Done records that setup is finished (POST /tasks/:id/tag-linked): the
+// task then shows "Waiting for first scan" until a scan comes in.
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 

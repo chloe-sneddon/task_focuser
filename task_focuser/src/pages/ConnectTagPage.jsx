@@ -53,7 +53,9 @@ export default function ConnectTagPage() {
       </>
     );
   } else if (result) {
-    body = <ScanKeySetup taskId={result.id} taskName={result.name} scanKey={result.key} onDone={() => navigate('/')} />;
+    // Done goes to the task's page, replacing this one in the history so Back
+    // returns to wherever the user came from, not to the tag setup.
+    body = <ScanKeySetup taskId={result.id} taskName={result.name} scanKey={result.key} onDone={() => navigate(`/tasks/${result.id}`, { replace: true })} />;
   } else {
     body = (
       <>
