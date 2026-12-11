@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
+import PullToRefresh from '../components/PullToRefresh.jsx';
 import { fmtWhen, intervalLabel } from '../lib/tasks.js';
 import BottomNav from '../components/BottomNav.jsx';
 
@@ -71,6 +72,7 @@ export default function TasksPage() {
 
   return (
     <main className="page with-nav with-fab">
+      <PullToRefresh onRefresh={load} />
       <div className="brand">Task Focuser</div>
       <p className="eyebrow">Everything you track</p>
       <h1>All tasks</h1>

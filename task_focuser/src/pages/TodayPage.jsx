@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
+import PullToRefresh from '../components/PullToRefresh.jsx';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
 import { classify, fmtTime, fmtWhen, initials, intervalLabel, sameDay } from '../lib/tasks.js';
@@ -187,6 +188,7 @@ export default function TodayPage() {
 
   return (
     <main className="page with-nav with-fab">
+      <PullToRefresh onRefresh={load} />
       <div className="top">
         <div className="brand">Task Focuser</div>
         <Link className="avatar" to="/account" aria-label="Account">{initials(profile)}</Link>

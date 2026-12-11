@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useLiveReload } from '../lib/useLiveReload.js';
+import PullToRefresh from '../components/PullToRefresh.jsx';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
 import { classify, fmtWhen, intervalLabel, sameDay } from '../lib/tasks.js';
@@ -112,6 +113,7 @@ export default function TaskDetailPage() {
 
   return (
     <main className="page">
+      <PullToRefresh onRefresh={load} />
       {back}
       <p className="eyebrow">{task.active ? 'Task' : 'Paused task'}</p>
       <h1>{task.name}</h1>
