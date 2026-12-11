@@ -198,6 +198,11 @@ tasks.patch('/:id', async (req, res) => {
   const fields = TASK_FIELDS.filter((f) => body[f] !== undefined);
   if (!fields.length) return res.status(400).json({ error: `no updatable fields (${TASK_FIELDS.join(', ')})` });
   const sets = fields.map((f, i) => `${f} = $${i + 1}`);
+  // Removing the reminder (next_reminder_at: null) also forgets the last one sent,
+  // so the task reads as having no reminder (on Today: To do, not Overdue) rather
+  // than as a one-off whose reminder went off. Not settable directly: for repeating
+  // tasks it's where the "done" window starts (see reminders.js).
+  if (body.next_reminder_at === null) sets.push('last_reminder_at = null');
   const n = fields.length;
   const { rows } = await query(
     `update tasks set ${sets.join(', ')} where id = $${n + 1} and user_id = $${n + 2} returning *`,

@@ -122,7 +122,8 @@ export function classify(task, now) {
       section = 'todo';
     } else {
       // A reminder that's due but the reminder job hasn't handled yet still counts.
-      const passed = next && next <= now ? next : last;
+      // A future next (e.g. rescheduled after the old one went off) replaces last.
+      const passed = next ? (next <= now ? next : null) : last;
       if (passed) [section, dueAt] = ['overdue', passed];
       else if (sameDay(next, now)) [section, dueAt] = ['todo', next];
     }

@@ -1,6 +1,7 @@
 // One task: its settings, whether it's done, recent completions, completing or
-// undoing it, pausing/resuming its reminders (PATCH active) and deleting it with
-// its history (DELETE).
+// undoing it, editing it (PATCH name, message, reminder, repeat), pausing/resuming
+// its reminders (PATCH active) and deleting it with its history (DELETE). Editing
+// keeps the task's scan key, so an NFC tag set up for it keeps working.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -8,7 +9,21 @@ import { useLiveReload } from '../lib/useLiveReload.js';
 import PullToRefresh from '../components/PullToRefresh.jsx';
 import { confettiFrom } from '../lib/confetti.js';
 import { playClick } from '../lib/clickSound.js';
-import { classify, fmtWhen, intervalLabel, sameDay } from '../lib/tasks.js';
+import TaskFields from '../components/TaskFields.jsx';
+import { formInterval, nextHourLocal, repeatFields } from '../lib/taskForm.js';
+import { classify, fmtWhen, intervalLabel, parseLocalValue, sameDay, toLocalValue } from '../lib/tasks.js';
+
+// The Edit form's starting values. next is the upcoming reminder (classify's,
+// which allows for the reminder job not having caught up yet).
+function editForm(task, next) {
+  return {
+    name: task.name,
+    message: task.message ?? '',
+    remind: Boolean(next),
+    when: next ? toLocalValue(next) : nextHourLocal(),
+    ...repeatFields(task.reminder_interval),
+  };
+}
 
 export default function TaskDetailPage() {
   const { id } = useParams();
@@ -18,6 +33,9 @@ export default function TaskDetailPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // While editing: the form's starting values (to send only what changed) and the form.
+  const [editStart, setEditStart] = useState(null);
+  const [form, setForm] = useState(null);
   const [now, setNow] = useState(() => new Date());
   const completeButton = useRef(null);
 
@@ -68,6 +86,44 @@ export default function TaskDetailPage() {
   const undo = (completionId) =>
     run(() => api(`/tasks/${id}/completions/${completionId}`, { method: 'DELETE' }), "Couldn't undo the completion");
 
+  function startEdit(next) {
+    const start = editForm(task, next);
+    setEditStart(start);
+    setForm(start);
+    setError(null);
+    window.scrollTo(0, 0);
+  }
+
+  function stopEdit() {
+    setEditStart(null);
+    setForm(null);
+    setError(null);
+  }
+
+  // PATCH only the fields that changed, so e.g. renaming doesn't reset a reminder
+  // the reminder job has moved on since the form opened.
+  async function saveEdit(e) {
+    e.preventDefault();
+    const body = {};
+    const name = form.name.trim();
+    if (name !== task.name) body.name = name;
+    const message = form.message.trim() || null;
+    if (message !== (task.message ?? null)) body.message = message;
+    if (form.remind !== editStart.remind || (form.remind && form.when !== editStart.when)) {
+      const when = parseLocalValue(form.when);
+      if (form.remind && when <= new Date()) {
+        setError('Pick a reminder time in the future.');
+        return;
+      }
+      body.next_reminder_at = form.remind ? when.toISOString() : null;
+    }
+    const interval = formInterval(form);
+    if (interval !== undefined && interval !== formInterval(editStart)) body.reminder_interval = interval;
+
+    if (!Object.keys(body).length) return stopEdit();
+    if (await run(() => api(`/tasks/${id}`, { method: 'PATCH', body }), "Couldn't save the task")) stopEdit();
+  }
+
   async function remove() {
     setBusy(true);
     setError(null);
@@ -91,6 +147,30 @@ export default function TaskDetailPage() {
         ) : (
           <p className="hint center" style={{ marginTop: 40 }}>Loading…</p>
         )}
+      </main>
+    );
+  }
+
+  if (form) {
+    return (
+      <main className="page">
+        {back}
+        <p className="eyebrow">Edit task</p>
+        <h1>{task.name}</h1>
+        <p className="muted">Any NFC tag set up for this task keeps working.</p>
+        <form onSubmit={saveEdit}>
+          {/* A reminder can be changed but not removed here: Pause reminders does that. */}
+          <TaskFields
+            form={form}
+            setForm={setForm}
+            interval={task.reminder_interval}
+            whenLabel="Next reminder"
+            lockReminder={editStart.remind}
+          />
+          {error && <div className="error" role="alert">{error}</div>}
+          <button className="btn" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+          <button className="btn light" type="button" disabled={busy} onClick={stopEdit}>Cancel</button>
+        </form>
       </main>
     );
   }
@@ -159,6 +239,7 @@ export default function TaskDetailPage() {
           </dd>
         </div>
       </dl>
+      <button className="btn light" disabled={busy} onClick={() => startEdit(t.next)}>Edit task</button>
 
       {error && <div className="error" role="alert">{error}</div>}
 
